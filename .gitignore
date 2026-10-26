@@ -1,0 +1,7 @@
+/_build/
+/deps/
+/.elixir_ls/
+/.nerves/
+/.local-assets/
+/tmp/
+*.fw

@@ -1,0 +1,1 @@
+source "$NERVES_DEFCONFIG_DIR/package/orangepi-bootstrap/Config.in"

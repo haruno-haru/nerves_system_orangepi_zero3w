@@ -1,0 +1,5 @@
+config BR2_PACKAGE_ORANGEPI_BOOTSTRAP
+	bool "Orange Pi Zero 3W bootstrap assets"
+	help
+	  Locally imported vendor boot components, kernel and matching Wi-Fi
+	  modules/firmware. For initial bring-up only.

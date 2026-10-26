@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+disk=$(readlink -f /dev/rootdisk0)
+read -r serial < "/sys/class/block/${disk##*/}/device/serial"
+printf '%s\n' "${serial#0x}"

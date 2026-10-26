@@ -1,0 +1,18 @@
+#!/bin/sh
+exec >> /run/orangepi-init.log 2>&1
+
+modprobe aic8800_bsp
+modprobe aic8800_fdrv
+
+mkdir -p /run/boot-diagnostics
+if mount -t vfat /dev/rootdisk0p1 /run/boot-diagnostics; then
+    {
+        uname -a
+        cat /proc/cmdline
+        cat /proc/meminfo
+        cat /run/orangepi-init.log
+        dmesg
+    } > /run/boot-diagnostics/nerves-boot.log
+    sync
+    umount /run/boot-diagnostics
+fi
