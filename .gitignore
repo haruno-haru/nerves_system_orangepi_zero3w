@@ -3,5 +3,6 @@
 /.elixir_ls/
 /.nerves/
 /.local-assets/
+/.local-provision/
 /tmp/
 *.fw

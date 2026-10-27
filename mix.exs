@@ -11,7 +11,7 @@ defmodule NervesSystemOrangepiZero3w.MixProject do
       deps: [
         {:nerves, "~> 1.15", runtime: false},
         {:nerves_system_br, "1.35.3", runtime: false},
-        {:nerves_toolchain_aarch64_nerves_linux_gnu, "~> 15.3.0", runtime: false}
+        {:nerves_toolchain_aarch64_nerves_linux_gnu, "15.3.0", runtime: false}
       ],
       aliases: [loadconfig: [&bootstrap/1]]
     ]
