@@ -1,0 +1,71 @@
+#!/bin/sh
+set -eu
+
+gadget=/sys/kernel/config/usb_gadget/zero3w-debug
+udc=4100000.udc-controller
+
+stop() {
+    [ -d "$gadget" ] || return 0
+    read -r bound < "$gadget/UDC" || bound=
+    [ -z "$bound" ] || printf '\n' > "$gadget/UDC"
+    for function in ncm.usb0 acm.usb0; do
+        [ ! -L "$gadget/configs/c.1/$function" ] || rm "$gadget/configs/c.1/$function"
+    done
+    for directory in configs/c.1/strings/0x409 configs/c.1 \
+        functions/acm.usb0 functions/ncm.usb0 strings/0x409; do
+        [ ! -d "$gadget/$directory" ] || rmdir "$gadget/$directory"
+    done
+    rmdir "$gadget"
+}
+
+case ${1:-start} in
+    stop) stop; exit 0 ;;
+    start) ;;
+    *) echo "Usage: $0 [start|stop]" >&2; exit 2 ;;
+esac
+
+[ -d "/sys/class/udc/$udc" ] || { echo "USB2 UDC unavailable" >&2; exit 1; }
+if [ -e "$gadget/UDC" ]; then
+    read -r bound < "$gadget/UDC" || bound=
+    [ "$bound" != "$udc" ] || exit 0
+    echo "Incomplete debug gadget exists; inspect it before restarting" >&2
+    exit 1
+fi
+
+serial=${ORANGEPI_USB_SERIAL:-$(/usr/sbin/orangepi-id)}
+case $serial in
+    ''|*[!0-9a-fA-F]*) echo "A hexadecimal device serial is required" >&2; exit 1 ;;
+esac
+digest=$(printf '%s' "$serial" | sha256sum)
+digest=${digest%% *}
+suffix=$(printf '%.10s' "$digest" | sed 's/../:&/g')
+
+[ -d /sys/kernel/config/usb_gadget ] || mount -t configfs configfs /sys/kernel/config
+mkdir "$gadget"
+trap 'result=$?; if [ "$result" -ne 0 ]; then stop; fi' 0
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+mkdir -p "$gadget/strings/0x409" "$gadget/configs/c.1/strings/0x409"
+mkdir "$gadget/functions/ncm.usb0" "$gadget/functions/acm.usb0"
+
+# Linux composite gadget identifiers, for the local bring-up image.
+printf '0x1d6b\n' > "$gadget/idVendor"
+printf '0x0104\n' > "$gadget/idProduct"
+printf '0x0200\n' > "$gadget/bcdUSB"
+printf '0x0100\n' > "$gadget/bcdDevice"
+printf '0xef\n' > "$gadget/bDeviceClass"
+printf '0x02\n' > "$gadget/bDeviceSubClass"
+printf '0x01\n' > "$gadget/bDeviceProtocol"
+printf '%s\n' "$serial" > "$gadget/strings/0x409/serialnumber"
+printf 'haruno-haru\n' > "$gadget/strings/0x409/manufacturer"
+printf 'Orange Pi Zero 3W Nerves debug\n' > "$gadget/strings/0x409/product"
+printf 'NCM network and ACM serial\n' > "$gadget/configs/c.1/strings/0x409/configuration"
+printf '250\n' > "$gadget/configs/c.1/MaxPower"
+printf '02%s\n' "$suffix" > "$gadget/functions/ncm.usb0/dev_addr"
+printf '06%s\n' "$suffix" > "$gadget/functions/ncm.usb0/host_addr"
+ln -s "$gadget/functions/ncm.usb0" "$gadget/configs/c.1/ncm.usb0"
+ln -s "$gadget/functions/acm.usb0" "$gadget/configs/c.1/acm.usb0"
+printf '%s\n' "$udc" > "$gadget/UDC"
+trap - 0 HUP INT TERM
+echo "Bound NCM + ACM to $udc; IP configuration and serial service are separate"

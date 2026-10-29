@@ -1,5 +1,12 @@
 #!/bin/sh
 set -eu
+if [ -r /sys/class/sunxi_info/sys_info ]; then
+    serial=$(awk '$1 == "sunxi_serial" {print $3; exit}' /sys/class/sunxi_info/sys_info)
+    case $serial in
+        ''|*[!0-9a-fA-F]*|00000000000000000000000000000000) ;;
+        *) printf '%s\n' "$serial"; exit 0 ;;
+    esac
+fi
 disk=$(readlink -f /dev/rootdisk0)
 read -r serial < "/sys/class/block/${disk##*/}/device/serial"
 printf '%s\n' "${serial#0x}"

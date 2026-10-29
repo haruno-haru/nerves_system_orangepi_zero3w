@@ -3,6 +3,7 @@ exec >> /run/orangepi-init.log 2>&1
 
 modprobe aic8800_bsp
 modprobe aic8800_fdrv
+/usr/sbin/orangepi-usb-debug start
 
 mkdir -p /run/boot-diagnostics
 if mount -t vfat /dev/rootdisk0p1 /run/boot-diagnostics; then
