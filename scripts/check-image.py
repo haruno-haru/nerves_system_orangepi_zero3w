@@ -23,6 +23,8 @@ def main():
     with args.image.open("rb") as image:
         mbr = image.read(512)
         require(mbr[510:] == b"\x55\xaa", "Invalid MBR signature")
+        require(struct.unpack_from("<I", mbr, 440)[0] == 0x73300001,
+                "Wrong disk signature for PARTUUID boot")
         partitions = [struct.unpack_from("<B3sB3sII", mbr, 446 + 16 * i) for i in range(4)]
         for index, (start, count, kind) in enumerate([
             (65536, 131072, 0x0C), (196608, 1048576, 0x83), (1245184, 1048576, 0x83)

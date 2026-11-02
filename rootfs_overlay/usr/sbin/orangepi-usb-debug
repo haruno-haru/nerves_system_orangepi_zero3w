@@ -3,9 +3,24 @@ set -eu
 
 gadget=/sys/kernel/config/usb_gadget/zero3w-debug
 udc=4100000.udc-controller
+role=/sys/bus/platform/devices/10.usbc0/otg_role
+saved_role=/run/zero3w-usb-debug.role
+
+restore_role() {
+    [ -f "$saved_role" ] || return 0
+    read -r previous < "$saved_role"
+    read -r current < "$role"
+    if [ "$previous" = null ] && [ "$current" = usb_device ]; then
+        printf 'null\n' > "$role"
+    fi
+    rm "$saved_role"
+}
 
 stop() {
-    [ -d "$gadget" ] || return 0
+    if [ ! -d "$gadget" ]; then
+        restore_role
+        return 0
+    fi
     read -r bound < "$gadget/UDC" || bound=
     [ -z "$bound" ] || printf '\n' > "$gadget/UDC"
     for function in ncm.usb0 acm.usb0; do
@@ -16,6 +31,27 @@ stop() {
         [ ! -d "$gadget/$directory" ] || rmdir "$gadget/$directory"
     done
     rmdir "$gadget"
+    restore_role
+}
+
+activate() {
+    # Reading the vendor's usb_device/usb_null attributes changes hardware.
+    # Only otg_role is safe to read when inspecting the current role.
+    read -r current < "$role"
+    case $current in
+        null)
+            printf 'null\n' > "$saved_role"
+            printf 'usb_device\n' > "$role"
+            ;;
+        usb_device) ;;
+        *) echo "USB2 is in $current mode; refusing to take it over" >&2; return 1 ;;
+    esac
+
+    # This BSP can report a successful role write without enabling the UDC.
+    awk '/sunxi_usb_udc/ {found=1} END {exit !found}' /proc/interrupts || {
+        echo "USB2 controller IRQ was not registered" >&2
+        return 1
+    }
 }
 
 case ${1:-start} in
@@ -27,7 +63,10 @@ esac
 [ -d "/sys/class/udc/$udc" ] || { echo "USB2 UDC unavailable" >&2; exit 1; }
 if [ -e "$gadget/UDC" ]; then
     read -r bound < "$gadget/UDC" || bound=
-    [ "$bound" != "$udc" ] || exit 0
+    if [ "$bound" = "$udc" ]; then
+        activate
+        exit 0
+    fi
     echo "Incomplete debug gadget exists; inspect it before restarting" >&2
     exit 1
 fi
@@ -46,6 +85,7 @@ trap 'result=$?; if [ "$result" -ne 0 ]; then stop; fi' 0
 trap 'exit 129' HUP
 trap 'exit 130' INT
 trap 'exit 143' TERM
+activate
 mkdir -p "$gadget/strings/0x409" "$gadget/configs/c.1/strings/0x409"
 mkdir "$gadget/functions/ncm.usb0" "$gadget/functions/acm.usb0"
 
@@ -61,7 +101,7 @@ printf '%s\n' "$serial" > "$gadget/strings/0x409/serialnumber"
 printf 'haruno-haru\n' > "$gadget/strings/0x409/manufacturer"
 printf 'Orange Pi Zero 3W Nerves debug\n' > "$gadget/strings/0x409/product"
 printf 'NCM network and ACM serial\n' > "$gadget/configs/c.1/strings/0x409/configuration"
-printf '250\n' > "$gadget/configs/c.1/MaxPower"
+printf '500\n' > "$gadget/configs/c.1/MaxPower"
 printf '02%s\n' "$suffix" > "$gadget/functions/ncm.usb0/dev_addr"
 printf '06%s\n' "$suffix" > "$gadget/functions/ncm.usb0/host_addr"
 ln -s "$gadget/functions/ncm.usb0" "$gadget/configs/c.1/ncm.usb0"
