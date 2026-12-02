@@ -103,6 +103,11 @@
       "name": "1001-kconfig-normalize-gt9xx-secondary-path.patch",
       "sha256": "e20574feb88351c013c82e262d2dad5ba2d5d0e78d4f16b7b0c48113af2d7924",
       "size": 684
+    },
+    {
+      "name": "1002-cedar-ve-qualify-codec-makefile-path.patch",
+      "sha256": "223ae995b7ff0d3d7342a083bdacd9b1496f3c57c87133943b2be335f0cf24d6",
+      "size": 582
     }
   ]
 }

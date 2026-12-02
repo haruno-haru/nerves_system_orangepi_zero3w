@@ -1,0 +1,15 @@
+Subject: [PATCH] media: cedar-ve: resolve codec include from the source tree
+
+In an O= build, src is relative to the output directory. The included
+codec Makefile is a source file and needs the srctree prefix.
+
+diff --git a/bsp/drivers/ve/cedar-ve/Makefile b/bsp/drivers/ve/cedar-ve/Makefile
+--- a/bsp/drivers/ve/cedar-ve/Makefile
++++ b/bsp/drivers/ve/cedar-ve/Makefile
+@@ -27,5 +27,5 @@
+ 
+ # build video codec to sunxi-ve.
+ ifeq ($(or $(CONFIG_AW_VIDEO_KERNEL_ENC), $(CONFIG_AW_VIDEO_KERNEL_DEC)), y)
+-include $(src)/codec/Makefile
++include $(srctree)/$(src)/codec/Makefile
+ endif
