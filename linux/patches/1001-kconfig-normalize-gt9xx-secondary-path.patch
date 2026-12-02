@@ -1,0 +1,17 @@
+Subject: [PATCH] kconfig: normalize the secondary GT9xx source path
+
+The doubled slash survives into auto.conf.cmd and causes GNU make 4.4.1
+to repeatedly remake this prerequisite through VPATH in an O= build.
+
+diff --git a/bsp/drivers/input/ctp/Kconfig b/bsp/drivers/input/ctp/Kconfig
+--- a/bsp/drivers/input/ctp/Kconfig
++++ b/bsp/drivers/input/ctp/Kconfig
+@@ -13,7 +13,7 @@ menuconfig AW_INPUT_CTP
+ 
+ if AW_INPUT_CTP
+ 
+-source "bsp/drivers/input/ctp/gt9xx_secondary//Kconfig"
++source "bsp/drivers/input/ctp/gt9xx_secondary/Kconfig"
+ source "bsp/drivers/input/ctp/gslx680new/Kconfig"
+ source "bsp/drivers/input/ctp/wacom_pen/Kconfig"
+ source "bsp/drivers/input/ctp/gt9xxnew/Kconfig"

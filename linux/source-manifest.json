@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "kernel": {
+    "url": "https://github.com/orangepi-xunlong/linux-orangepi.git",
+    "commit": "2ac08e8c7cdc28abbdc5c9a9dd812f887ae9c79f",
+    "version": "6.6.98"
+  },
+  "armbian_commit": "0bf4c8e966d7eb4fc80189fa88d95ae0f5a74084",
+  "base_config": {
+    "name": "linux-sun60iw2-vendor.config",
+    "url": "https://raw.githubusercontent.com/armbian/build/0bf4c8e966d7eb4fc80189fa88d95ae0f5a74084/config/kernel/linux-sun60iw2-vendor.config",
+    "sha256": "bff2d13204b594f6d49eb83c8809c441ea0b55e36c0fba6061d810a70b3bb1eb",
+    "size": 16870
+  },
+  "patches": [
+    {
+      "name": "0001-orangepi4pro-set-model-string.patch",
+      "url": "https://raw.githubusercontent.com/armbian/build/0bf4c8e966d7eb4fc80189fa88d95ae0f5a74084/patch/kernel/archive/sun60iw2-opi-vendor/0001-orangepi4pro-set-model-string.patch",
+      "sha256": "627b4c3d180106b8f5de8849a450f5a84d9be44e443c0857e7ed2fcae72b3462",
+      "size": 986
+    },
+    {
+      "name": "0002-orangepi4pro-disable-unused-ufs.patch",
+      "url": "https://raw.githubusercontent.com/armbian/build/0bf4c8e966d7eb4fc80189fa88d95ae0f5a74084/patch/kernel/archive/sun60iw2-opi-vendor/0002-orangepi4pro-disable-unused-ufs.patch",
+      "sha256": "58ef79fd955934157eb80ea2c8af0c642604fb7a342edf1f1df3ef631e49cbdb",
+      "size": 1033
+    },
+    {
+      "name": "0003-orangepi4pro-disable-axp515-bmu.patch",
+      "url": "https://raw.githubusercontent.com/armbian/build/0bf4c8e966d7eb4fc80189fa88d95ae0f5a74084/patch/kernel/archive/sun60iw2-opi-vendor/0003-orangepi4pro-disable-axp515-bmu.patch",
+      "sha256": "5eb45d76fab8c9a46181e51c254c1a3fde1affe17702d1e5deed4c967b86662a",
+      "size": 1404
+    },
+    {
+      "name": "0004-orangepi4pro-disable-unpopulated-ac101-audio.patch",
+      "url": "https://raw.githubusercontent.com/armbian/build/0bf4c8e966d7eb4fc80189fa88d95ae0f5a74084/patch/kernel/archive/sun60iw2-opi-vendor/0004-orangepi4pro-disable-unpopulated-ac101-audio.patch",
+      "sha256": "9f940586a7550f8843aca28b7ccf65a6d2854fd382cdf9ca79e48293b12d92bd",
+      "size": 1671
+    },
+    {
+      "name": "0005-cubie-a7z-add-device-tree.patch",
+      "url": "https://raw.githubusercontent.com/armbian/build/0bf4c8e966d7eb4fc80189fa88d95ae0f5a74084/patch/kernel/archive/sun60iw2-opi-vendor/0005-cubie-a7z-add-device-tree.patch",
+      "sha256": "1e9dfa1e4b670094174bfaff8609a01fdc39875ea81de2e84f6c4801e110d89c",
+      "size": 54001
+    },
+    {
+      "name": "0006-orangepizero3w-set-model-and-compatible.patch",
+      "url": "https://raw.githubusercontent.com/armbian/build/0bf4c8e966d7eb4fc80189fa88d95ae0f5a74084/patch/kernel/archive/sun60iw2-opi-vendor/0006-orangepizero3w-set-model-and-compatible.patch",
+      "sha256": "833023e310e5a1d8b59582161379e04529e3649649ac3e8a33250e46a0cfc099",
+      "size": 1083
+    },
+    {
+      "name": "0007-sunxi-vin-do-not-oops-when-csi-has-no-negotiated-format.patch",
+      "url": "https://raw.githubusercontent.com/armbian/build/0bf4c8e966d7eb4fc80189fa88d95ae0f5a74084/patch/kernel/archive/sun60iw2-opi-vendor/0007-sunxi-vin-do-not-oops-when-csi-has-no-negotiated-format.patch",
+      "sha256": "663d51c77d2bde37a5d7dd5b3aff0c8bf2fc7e7defce82c3f689f58185c7dc5e",
+      "size": 2779
+    },
+    {
+      "name": "0008-orangepizero3w-keep-csi-camera-rail-always-on.patch",
+      "url": "https://raw.githubusercontent.com/armbian/build/0bf4c8e966d7eb4fc80189fa88d95ae0f5a74084/patch/kernel/archive/sun60iw2-opi-vendor/0008-orangepizero3w-keep-csi-camera-rail-always-on.patch",
+      "sha256": "1404710c65f9c7db6194a2da91be126195741a8bccc6833fc2d4fe07ab4dc860",
+      "size": 2048
+    },
+    {
+      "name": "0009-orangepizero3w-use-soc-rtc-drop-phantom-hym8563.patch",
+      "url": "https://raw.githubusercontent.com/armbian/build/0bf4c8e966d7eb4fc80189fa88d95ae0f5a74084/patch/kernel/archive/sun60iw2-opi-vendor/0009-orangepizero3w-use-soc-rtc-drop-phantom-hym8563.patch",
+      "sha256": "f0f1c16a53df1d75e01b73020c1bae4d1b4cacbb5ee662c5e97a50506621738a",
+      "size": 2044
+    },
+    {
+      "name": "0010-orangepizero3w-gpu-clk-rate-and-voltage.patch",
+      "url": "https://raw.githubusercontent.com/armbian/build/0bf4c8e966d7eb4fc80189fa88d95ae0f5a74084/patch/kernel/archive/sun60iw2-opi-vendor/0010-orangepizero3w-gpu-clk-rate-and-voltage.patch",
+      "sha256": "a263a2396248d7126215835947dcc2a9c6f79e150c4762b8f3c9ecf45903b549",
+      "size": 5722
+    },
+    {
+      "name": "0011-phy-sunxi-cadence-combophy-enable-cmn-pll1-clock-on-dp-usb-path.patch",
+      "url": "https://raw.githubusercontent.com/armbian/build/0bf4c8e966d7eb4fc80189fa88d95ae0f5a74084/patch/kernel/archive/sun60iw2-opi-vendor/0011-phy-sunxi-cadence-combophy-enable-cmn-pll1-clock-on-dp-usb-path.patch",
+      "sha256": "98605f82e5be4ebc98bcde9d8aba1a264e744dafa38a8210c877e9d8da8f7cbf",
+      "size": 2502
+    },
+    {
+      "name": "0012-armsom-sige6-add-device-tree.patch",
+      "url": "https://raw.githubusercontent.com/armbian/build/0bf4c8e966d7eb4fc80189fa88d95ae0f5a74084/patch/kernel/archive/sun60iw2-opi-vendor/0012-armsom-sige6-add-device-tree.patch",
+      "sha256": "b110f4186faf8db1e0a61ebd1e5cb51093f3f3f5b1c790e8f24ffe685b8d60f3",
+      "size": 72176
+    },
+    {
+      "name": "fix-CVE-2026-98432.patch",
+      "url": "https://raw.githubusercontent.com/armbian/build/0bf4c8e966d7eb4fc80189fa88d95ae0f5a74084/patch/kernel/archive/sun60iw2-opi-vendor/fix-CVE-2026-98432.patch",
+      "sha256": "ada5859ab34efc721348a55a60b02c668de29f5d7211011639c22676f8f0b3ba",
+      "size": 2013
+    },
+    {
+      "name": "tools-libbpf-const-next-path-gcc15.patch",
+      "url": "https://raw.githubusercontent.com/armbian/build/0bf4c8e966d7eb4fc80189fa88d95ae0f5a74084/patch/kernel/archive/sun60iw2-opi-vendor/tools-libbpf-const-next-path-gcc15.patch",
+      "sha256": "aa936a583d609a54828e9ce1e1174a839c33bea028dee7b203851a90c0a5f3c5",
+      "size": 1668
+    }
+  ],
+  "local_patches": [
+    {
+      "name": "1001-kconfig-normalize-gt9xx-secondary-path.patch",
+      "sha256": "e20574feb88351c013c82e262d2dad5ba2d5d0e78d4f16b7b0c48113af2d7924",
+      "size": 684
+    }
+  ]
+}

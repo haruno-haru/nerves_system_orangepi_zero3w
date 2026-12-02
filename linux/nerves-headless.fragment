@@ -1,0 +1,19 @@
+# Nerves startup and an independent module release. Preserve the Armbian base.
+CONFIG_LOCALVERSION="-nerves-sun60iw2"
+# CONFIG_LOCALVERSION_AUTO is not set
+CONFIG_DEVTMPFS_MOUNT=y
+
+# EXT4_FS, SQUASHFS (including XZ/ZSTD), MMC and AW_MMC are already built in.
+# AIC_WLAN_SUPPORT=y and AIC8800_WLAN_SUPPORT=m come from the pinned base.
+# Select SDIO explicitly instead of relying on Kconfig's interface default.
+CONFIG_AIC_INTF_SDIO=y
+CONFIG_AIC_IRQ_ACTIVE_UNSET=y
+
+# Preserve Armbian's family-hook restriction, absent from its compact config.
+# CONFIG_INET_ESP is not set
+# CONFIG_INET6_ESP is not set
+
+# Keep ARM64_VA_BITS_48 from the base, with PHYS_ADDR_T_64BIT and ZONE_DMA32.
+# Keep SWIOTLB and the vendor DMA/IOMMU paths. Do not set a fixed mem= size.
+# Capacity comes from boot0 training and U-Boot's 64-bit DT memory fixup.
+# Preserve the static DT memory placeholder, BL31 reservation and USB DMA flags.
