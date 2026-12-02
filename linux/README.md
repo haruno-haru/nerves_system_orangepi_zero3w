@@ -24,22 +24,28 @@ after all patches apply.
 Use Linux to resolve the configuration and build. Install Git, Python 3,
 make, flex, bison, a suitable arm64 cross compiler, OpenSSL/libelf development
 headers and dwarves/pahole. The base enables DWARF5/BTF. The captured vendor
-kernel used Debian GCC 14.2.0-19; Nerves GCC 15.3.0 still needs compile
-validation. One included patch fixes a GCC 15 host libbpf error.
+kernel used Debian GCC 14.2.0-19. Nerves GCC 15.3.0 has built the Image, board
+DTB and AIC Wi-Fi modules. One upstream patch fixes a GCC 15 host libbpf
+error; local patches fix two source paths for builds with a separate output
+directory. Put the selected cross compiler on PATH before running make.
 
 ```sh
 # Use absolute paths; keep the output directory separate from source.
 kernel_source=/absolute/path/linux-zero3w
 kernel_output=/absolute/path/linux-zero3w-output
+cross_compile=aarch64-nerves-linux-gnu-
 mkdir "$kernel_output"
 cd "$kernel_source"
-ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+ARCH=arm64 CROSS_COMPILE="$cross_compile" \
     scripts/kconfig/merge_config.sh -m -O "$kernel_output" \
     .nerves-inputs/armbian.config .nerves-inputs/nerves-headless.fragment
-make O="$kernel_output" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
+make O="$kernel_output" ARCH=arm64 CROSS_COMPILE="$cross_compile" olddefconfig
 # Review the resolved configuration before compiling.
-make O="$kernel_output" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
-    Image modules allwinner/sun60i-a733-orangepi-zero3w.dtb
+make -j4 O="$kernel_output" ARCH=arm64 CROSS_COMPILE="$cross_compile" \
+    Image allwinner/sun60i-a733-orangepi-zero3w.dtb
+make -j4 O="$kernel_output" ARCH=arm64 CROSS_COMPILE="$cross_compile" \
+    bsp/drivers/net/wireless/aic8800/aic8800_bsp/aic8800_bsp.ko \
+    bsp/drivers/net/wireless/aic8800/aic8800_fdrv/aic8800_fdrv.ko
 ```
 
 The fragment adds devtmpfs automount, explicitly selects Wi-Fi SDIO, disables
@@ -54,6 +60,8 @@ The fragment keeps other peripheral drivers until they can be tested.
 Build `aic8800_bsp` and `aic8800_fdrv` together with this kernel, install
 modules into a separate staging root, regenerate depmod data, and load BSP
 first. Do not mix captured modules or another AIC DKMS driver into this tree.
+Use `include/config/kernel.release` from the output directory for module
+installation; the vendor version script can append `+` for a patched Git tree.
 Armbian's separate GPU module and proprietary multimedia userspace hooks are
 not invoked. This preparation does not create a bootable Nerves system.
 
@@ -68,8 +76,9 @@ board-specific boot0 and DRAM parameters; rebuilding vendor U-Boot still
 requires those binary inputs and Orange Pi's packaging tools. Their complete
 source and licensing are separate blockers to a distributable source build.
 
-Full source preparation and `olddefconfig` have completed with Nerves GCC
-15.3.0. The resolved configuration preserves the RAM, USB recovery, Wi-Fi
-and rootfs requirements above. Image/DTB/module compilation and board boot
-still need validation; configuration success does not prove compiler or
-driver compatibility.
+Preparation, configuration, Image/DTB and the two selected AIC modules have
+built successfully with Nerves GCC 15.3.0. The DTB is byte-identical to the
+captured static board DTB, and both modules match the built kernel release.
+The resolved configuration preserves the RAM, USB recovery, Wi-Fi and rootfs
+requirements above. The source-built kernel still needs Nerves integration
+and board-boot validation; firmware and bootloader binary caveats remain.
