@@ -5,6 +5,7 @@ import hashlib
 from pathlib import Path
 import struct
 import subprocess
+import sys
 import tempfile
 import zlib
 
@@ -59,6 +60,9 @@ def main():
             subprocess.run(["mcopy", "-i", f"{args.image.resolve()}@@33554432", f"::{name}", str(target)], check=True)
             require(hashlib.sha256(target.read_bytes()).digest() ==
                     hashlib.sha256((args.images / name).read_bytes()).digest(), f"FAT file mismatch: {name}")
+            if name == "Image":
+                subprocess.run([sys.executable, str(Path(__file__).with_name("check-kernel-image.py")),
+                                str(target)], check=True)
     print("Verified: partition layout, boot binaries, rootfs, metadata CRC and FAT boot files")
 
 
