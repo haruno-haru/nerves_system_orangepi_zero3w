@@ -3,7 +3,12 @@
   "kernel": {
     "url": "https://github.com/orangepi-xunlong/linux-orangepi.git",
     "commit": "2ac08e8c7cdc28abbdc5c9a9dd812f887ae9c79f",
-    "version": "6.6.98"
+    "version": "6.6.98",
+    "archive": {
+      "name": "linux-2ac08e8c7cdc28abbdc5c9a9dd812f887ae9c79f-git4.tar.gz",
+      "sha256": "73543019b60bf2fe0a0741386870207fe7ec170e77cb16570448bc3bf531784f",
+      "size": 308582835
+    }
   },
   "armbian_commit": "0bf4c8e966d7eb4fc80189fa88d95ae0f5a74084",
   "base_config": {

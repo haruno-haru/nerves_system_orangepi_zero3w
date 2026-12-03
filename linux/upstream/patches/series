@@ -1,0 +1,14 @@
+0001-orangepi4pro-set-model-string.patch
+0002-orangepi4pro-disable-unused-ufs.patch
+0003-orangepi4pro-disable-axp515-bmu.patch
+0004-orangepi4pro-disable-unpopulated-ac101-audio.patch
+0005-cubie-a7z-add-device-tree.patch
+0006-orangepizero3w-set-model-and-compatible.patch
+0007-sunxi-vin-do-not-oops-when-csi-has-no-negotiated-format.patch
+0008-orangepizero3w-keep-csi-camera-rail-always-on.patch
+0009-orangepizero3w-use-soc-rtc-drop-phantom-hym8563.patch
+0010-orangepizero3w-gpu-clk-rate-and-voltage.patch
+0011-phy-sunxi-cadence-combophy-enable-cmn-pll1-clock-on-dp-usb-path.patch
+0012-armsom-sige6-add-device-tree.patch
+fix-CVE-2026-98432.patch
+tools-libbpf-const-next-path-gcc15.patch

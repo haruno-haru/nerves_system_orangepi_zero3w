@@ -1,10 +1,29 @@
-# Vendor kernel preparation
+# Kernel source build
 
 This prepares Linux 6.6.98 for the A733 Orange Pi Zero 3W. The manifest pins
 the vendor Git commit, Armbian compact configuration and 14 ordered patches.
 Local patches follow the upstream patches in manifest order. Every downloaded
 configuration/patch and local patch has an expected size and SHA256.
-This source route is not yet integrated into the bootstrap system build.
+
+The normal Nerves build enables Buildroot's Linux package through
+`nerves_defconfig` and `integration.mk`. Buildroot downloads the pinned Git
+commit using shallow, filtered fetches and checks the generated Git4 archive
+against `linux.hash`. The verified compact config and original upstream
+patches live in `upstream/`; `verify-inputs.py` checks their hashes and both
+patch series before application, then records the applied order.
+
+The board build override requests Image, the board DTB and only the two AIC
+Wi-Fi modules. It writes their `.o` paths to source `modules.order`, allowing
+normal Buildroot module installation, stripping and final depmod to run.
+`LOCALVERSION=` suppresses the Git-dependent `+`; installation still uses
+the actual probed kernel release. Build outputs include `kernel.release` and
+`kernel-source.json` for inspection. Boot binaries and Wi-Fi firmware come
+from the separate vendor-assets package, which supplies no captured modules.
+
+The standalone source build has passed; the new full Nerves SDK/firmware path
+still needs build and board-boot validation. Preserve the bootstrap recovery
+firmware while validating it. The manual preparation script below remains
+available for isolated reproduction.
 
 From the repository root, choose a new or empty directory whose parent exists:
 
@@ -80,5 +99,5 @@ Preparation, configuration, Image/DTB and the two selected AIC modules have
 built successfully with Nerves GCC 15.3.0. The DTB is byte-identical to the
 captured static board DTB, and both modules match the built kernel release.
 The resolved configuration preserves the RAM, USB recovery, Wi-Fi and rootfs
-requirements above. The source-built kernel still needs Nerves integration
-and board-boot validation; firmware and bootloader binary caveats remain.
+requirements above. The integrated Nerves firmware still needs build and
+board-boot validation; firmware and bootloader binary caveats remain.
