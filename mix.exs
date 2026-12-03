@@ -41,8 +41,9 @@ defmodule NervesSystemOrangepiZero3w.MixProject do
          "-mabi=lp64 -mcpu=cortex-a55 -fstack-protector-strong -fPIE -pie -Wl,-z,now -Wl,-z,relro"}
       ],
       checksum: [
-        ".local-assets/manifest.json",
+        ".local-vendor-assets",
         "boot",
+        "linux",
         "package",
         "rootfs_overlay",
         "scripts",

@@ -1,0 +1,67 @@
+{
+  "boot0_sdcard.fex": {
+    "bytes": 258048,
+    "sha256": "5ec7f17be1f2f653496529f0b2cd19a18977d4d122d458969a7cd855ab6d35fb",
+    "source": "artifacts/usr/lib/linux-u-boot-vendor-orangepizero3w/boot0_sdcard.fex"
+  },
+  "boot_package.fex": {
+    "bytes": 1392640,
+    "sha256": "dc1821be4ad88dc0ee8f13a25a0a017cc1beb6c3e0b4ff6c7371a1823d8ca08d",
+    "source": "artifacts/usr/lib/linux-u-boot-vendor-orangepizero3w/boot_package.fex"
+  },
+  "lib/firmware/aic8800/SDIO/aic8800D80/aic_userconfig_8800d80.txt": {
+    "bytes": 2724,
+    "sha256": "56c039d10af63c888b18890f508968a143f034de279fd2c4ec7ee65133e3dbdb",
+    "source": "artifacts/lib/firmware/aic8800/SDIO/aic8800D80/aic_userconfig_8800d80.txt"
+  },
+  "lib/firmware/aic8800/SDIO/aic8800D80/fmacfw.bin": {
+    "bytes": 341200,
+    "sha256": "d2c7b7ac0bf8682c976c0c2da34f204c9b2f1ef8821252c6348a3016bd638f24",
+    "source": "artifacts/lib/firmware/aic8800/SDIO/aic8800D80/fmacfw.bin"
+  },
+  "lib/firmware/aic8800/SDIO/aic8800D80/fmacfw_8800d80_u02.bin": {
+    "bytes": 341200,
+    "sha256": "d2c7b7ac0bf8682c976c0c2da34f204c9b2f1ef8821252c6348a3016bd638f24",
+    "source": "artifacts/lib/firmware/aic8800/SDIO/aic8800D80/fmacfw_8800d80_u02.bin"
+  },
+  "lib/firmware/aic8800/SDIO/aic8800D80/fw_adid.bin": {
+    "bytes": 1708,
+    "sha256": "a526cbd02fcdc495f049f3ad6b5933cb08cd984b16790c716a060d582fee1a56",
+    "source": "artifacts/lib/firmware/aic8800/SDIO/aic8800D80/fw_adid.bin"
+  },
+  "lib/firmware/aic8800/SDIO/aic8800D80/fw_adid_8800d80_u02.bin": {
+    "bytes": 1708,
+    "sha256": "a526cbd02fcdc495f049f3ad6b5933cb08cd984b16790c716a060d582fee1a56",
+    "source": "artifacts/lib/firmware/aic8800/SDIO/aic8800D80/fw_adid_8800d80_u02.bin"
+  },
+  "lib/firmware/aic8800/SDIO/aic8800D80/fw_patch.bin": {
+    "bytes": 32700,
+    "sha256": "f0e2f5bbc17bc327ca7f1574ff55370dfd863d931514347bb4abc18a74f6218f",
+    "source": "artifacts/lib/firmware/aic8800/SDIO/aic8800D80/fw_patch.bin"
+  },
+  "lib/firmware/aic8800/SDIO/aic8800D80/fw_patch_8800d80_u02.bin": {
+    "bytes": 32700,
+    "sha256": "f0e2f5bbc17bc327ca7f1574ff55370dfd863d931514347bb4abc18a74f6218f",
+    "source": "artifacts/lib/firmware/aic8800/SDIO/aic8800D80/fw_patch_8800d80_u02.bin"
+  },
+  "lib/firmware/aic8800/SDIO/aic8800D80/fw_patch_8800d80_u02_ext0.bin": {
+    "bytes": 16136,
+    "sha256": "ca738f5ea5aca6021c4f48b60ff35e835dfdaf072a8490e3ba8ba0a42440e3e5",
+    "source": "artifacts/lib/firmware/aic8800/SDIO/aic8800D80/fw_patch_8800d80_u02_ext0.bin"
+  },
+  "lib/firmware/aic8800/SDIO/aic8800D80/fw_patch_table.bin": {
+    "bytes": 1384,
+    "sha256": "9decb77435b7e9713e33e32da483d683b7329ed93b672b2d1b134031d7da5f67",
+    "source": "artifacts/lib/firmware/aic8800/SDIO/aic8800D80/fw_patch_table.bin"
+  },
+  "lib/firmware/aic8800/SDIO/aic8800D80/fw_patch_table_8800d80_u02.bin": {
+    "bytes": 1384,
+    "sha256": "9decb77435b7e9713e33e32da483d683b7329ed93b672b2d1b134031d7da5f67",
+    "source": "artifacts/lib/firmware/aic8800/SDIO/aic8800D80/fw_patch_table_8800d80_u02.bin"
+  },
+  "lib/firmware/aic8800/SDIO/aic8800D80/lmacfw_rf_8800d80_u02.bin": {
+    "bytes": 266902,
+    "sha256": "4d43d0707ff85b692e81dbc16d916f42f7807237ef02d5e85e3fe08256b84f3e",
+    "source": "artifacts/lib/firmware/aic8800/SDIO/aic8800D80/lmacfw_rf_8800d80_u02.bin"
+  }
+}

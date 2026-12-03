@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Import the pinned vendor bootstrap set from a local baseline capture."""
+"""Import verified vendor assets from a local baseline capture."""
 import argparse
 import hashlib
 import json
@@ -11,10 +11,14 @@ import tempfile
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("baseline", type=Path)
+    parser.add_argument("--bootstrap", action="store_true",
+                        help="include the captured kernel and modules for the original bootstrap")
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
-    manifest = json.loads((root / "boot/bootstrap-manifest.json").read_text())
-    destination = root / ".local-assets"
+    manifest_name = "bootstrap-manifest.json" if args.bootstrap else "vendor-manifest.json"
+    manifest_path = root / "boot" / manifest_name
+    manifest = json.loads(manifest_path.read_text())
+    destination = root / (".local-assets" if args.bootstrap else ".local-vendor-assets")
     if destination.exists():
         parser.error(f"{destination} already exists; retain or move it before importing")
 
@@ -34,7 +38,7 @@ def main():
 
         (staging / "lib/firmware/aic8800d80").symlink_to("aic8800/SDIO/aic8800D80")
         (staging / "SHA256SUMS").write_text("".join(checksums))
-        shutil.copyfile(root / "boot/bootstrap-manifest.json", staging / "manifest.json")
+        shutil.copyfile(manifest_path, staging / "manifest.json")
         staging.rename(destination)
     print(f"Verified and imported {len(manifest)} assets into {destination}")
 

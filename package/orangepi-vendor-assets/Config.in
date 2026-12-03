@@ -1,0 +1,5 @@
+config BR2_PACKAGE_ORANGEPI_VENDOR_ASSETS
+	bool "Orange Pi Zero 3W vendor boot and Wi-Fi firmware"
+	help
+	  Locally imported, verified boot components and AIC8800D80 SDIO firmware.
+	  Kernel images, device trees and modules are built separately.

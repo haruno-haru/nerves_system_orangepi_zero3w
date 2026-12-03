@@ -1,0 +1,17 @@
+ORANGEPI_VENDOR_ASSETS_VERSION = 0.1
+ORANGEPI_VENDOR_ASSETS_SITE = $(NERVES_DEFCONFIG_DIR)/.local-vendor-assets
+ORANGEPI_VENDOR_ASSETS_SITE_METHOD = local
+ORANGEPI_VENDOR_ASSETS_REDISTRIBUTE = NO
+ORANGEPI_VENDOR_ASSETS_INSTALL_IMAGES = YES
+
+define ORANGEPI_VENDOR_ASSETS_INSTALL_TARGET_CMDS
+	cd $(@D) && sha256sum -c SHA256SUMS
+	mkdir -p $(TARGET_DIR)/lib/firmware
+	cp -a $(@D)/lib/firmware/. $(TARGET_DIR)/lib/firmware/
+endef
+
+define ORANGEPI_VENDOR_ASSETS_INSTALL_IMAGES_CMDS
+	cp $(@D)/boot0_sdcard.fex $(@D)/boot_package.fex $(BINARIES_DIR)/
+endef
+
+$(eval $(generic-package))
