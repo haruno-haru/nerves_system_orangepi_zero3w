@@ -3,8 +3,9 @@
 Experimental bring-up for the Allwinner A733 board (six Cortex-A55 and two
 Cortex-A76 cores). This is a separate target from the H618 Orange Pi Zero 3.
 
-The first milestone is Nerves boot, Wi-Fi, and SSH/IEx, with USB debug access.
-This system has not yet passed an on-board Nerves boot test.
+The source-built system boots on a 12 GiB board, with USB networking and
+SSH/IEx access. Wi-Fi scanning and persistence across a software reboot have
+been verified. Wi-Fi association and the other peripherals still need testing.
 
 The system builds the vendor kernel, board DTB and matched AIC Wi-Fi modules
 from pinned sources and verified patches through Buildroot. Boot components
@@ -14,7 +15,7 @@ inputs are excluded from Git; this is not a published Hex package.
 
 RAM capacity comes from the vendor DRAM detection and U-Boot's 64-bit device
 tree fixup. The image must not contain a capacity override. Only a 12 GiB
-board has been inspected; other capacities still need physical validation.
+board has been boot-tested; other capacities still need physical validation.
 
 Build on Linux with Erlang/OTP 29, compatible Elixir, Nerves bootstrap and
 the Nerves system build prerequisites:
@@ -36,3 +37,10 @@ Keep a validated bootstrap image while testing the source-built system.
 This initial layout has one boot/root slot and persistent application data.
 It deliberately exposes no OTA upgrade task until rollback is implemented
 and tested. Use a spare microSD and keep the original bootable card.
+
+
+Use `mix burn` or fwup to apply the `.fw` directly to the physical card. The
+existing `expand=true` layout then allocates the remaining capacity to the
+application partition, which Nerves Runtime formats on first boot. A copied
+raw `.img` preserves the image's partition sizes; it does not automatically
+expand on first boot.
