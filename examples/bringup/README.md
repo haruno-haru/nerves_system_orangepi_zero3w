@@ -23,6 +23,23 @@ At the IEx prompt, `Zero3wBringup.hardware()` reads the memory map passed
 by the bootloader. Startup also saves this report to `/root/bringup/hardware.txt`.
 The boot FAT partition receives `nerves-boot.log` before the BEAM starts.
 
+`Zero3wBringup.Inventory.snapshot()` reads selected sysfs attributes, device
+names and driver bindings. Inspect one section at a time, for example:
+
+```elixir
+inventory = Zero3wBringup.Inventory.snapshot()
+inventory.classes["i2c-adapter"]
+inventory.device_groups["dri"]
+```
+
+The inventory does not open peripheral devices, scan buses, load drivers or
+change pin assignments. Missing or unreadable attributes are `nil`; an unavailable class
+and a present class with no devices are reported separately. Enumeration
+does not establish physical connector routing or successful hardware operation.
+`inventory.buses["gpio"]` identifies GPIO character devices and their DT nodes.
+Legacy `inventory.classes["gpio"]` uses different numbering; its names must
+not be used as `/dev/gpiochip*` names.
+
 The USB gadget exposes NCM networking and an ACM serial endpoint. NCM is
 the intended SSH/IEx path; ACM does not yet run a console service.
 Early bootloader/kernel failures still require another diagnostic path.
