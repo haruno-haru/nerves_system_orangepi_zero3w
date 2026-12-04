@@ -15,6 +15,10 @@ Do not flash the working Armbian card. The system is experimental and has
 no OTA rollback yet. Use the generated firmware only on the spare card
 after its image checks pass.
 
+StartupGuard and its initialization handshake deadline are disabled until
+rollback is available. Erlang heartbeat and hardware watchdog monitoring remain
+enabled.
+
 At the IEx prompt, `Zero3wBringup.hardware()` reads the memory map passed
 by the bootloader. Startup also saves this report to `/root/bringup/hardware.txt`.
 The boot FAT partition receives `nerves-boot.log` before the BEAM starts.
