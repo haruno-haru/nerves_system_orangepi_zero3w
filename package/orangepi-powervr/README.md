@@ -54,9 +54,11 @@ feature flags reflect inspected exports of the actual vendor library.
 No Xorg server/modules, swrast alias, or vendor `libOpenCL.so` are installed.
 The vendor `vulkan.pc` names a loader absent from its archive and is excluded;
 select `BR2_PACKAGE_VULKAN_LOADER=y` when applications need that loader and
-its headers/pkg-config metadata. The generated ICD initially advertises Vulkan
-1.0.0 conservatively; update it only after querying and validating the driver's
-supported API. This does not claim conformance or tested Vulkan execution.
+its headers/pkg-config metadata. The generated ICD advertises Vulkan 1.3.277,
+matching the direct driver instance-version query after ICD interface 7
+negotiation on this board. The separate Vulkan 1.0 clear/copy diagnostic passed
+all 8192 readback bytes on the PowerVR GPU. These results do not establish
+Vulkan 1.3 feature coverage or conformance.
 
 Temporary runtime bundles may use `LD_LIBRARY_PATH` pointing at their `usr/lib`.
 The DRI directory is compiled as `/usr/local/lib/dri`; a relocated diagnostic
