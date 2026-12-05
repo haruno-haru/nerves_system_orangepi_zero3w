@@ -1,0 +1,35 @@
+From: haruno-haru <haru@haruno.moe>
+Subject: [PATCH] monitor: filter the full little-endian controller index
+
+The monitor index is 16 bits. Loading one byte can never match the global
+HCI_DEV_NONE value 0xffff, so an indexed capture drops Control Open records
+and loses the cookie-to-management-format mapping. It also aliases indexes
+above 255. Load both bytes and swap the selected index for classic BPF's
+network-order halfword loads.
+
+Upstream: Not submitted
+
+--- a/monitor/control.c
++++ b/monitor/control.c
+@@ -1026,7 +1026,7 @@
+ 		/* Load MGMT index:
+ 		 * A <- MGMT index
+ 		 */
+-		BPF_STMT(BPF_LD + BPF_B + BPF_ABS,
++		BPF_STMT(BPF_LD + BPF_H + BPF_ABS,
+ 					offsetof(struct mgmt_hdr, index)),
+ 		/* Accept if index is HCI_DEV_NONE:
+ 		 * A == HCI_DEV_NONE
+@@ -1035,9 +1035,10 @@
+ 		/* return */
+ 		BPF_STMT(BPF_RET|BPF_K, 0x0fffffff), /* pass */
+ 		/* Accept if index match:
+-		 * A == index
++		 * BPF loads network order; MGMT stores little endian.
+ 		 */
+-		BPF_JUMP(BPF_JMP + BPF_JEQ + BPF_K, index, 0, 1),
++		BPF_JUMP(BPF_JMP + BPF_JEQ + BPF_K,
++						bswap_16(index), 0, 1),
+ 		/* returns */
+ 		BPF_STMT(BPF_RET|BPF_K, 0x0fffffff), /* pass */
+ 		BPF_STMT(BPF_RET|BPF_K, 0), /* reject */

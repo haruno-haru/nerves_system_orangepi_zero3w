@@ -1,0 +1,91 @@
+#!/bin/sh
+set -eu
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+
+fail() {
+    echo "orangepi-bluetooth: $*" >&2
+    exit 1
+}
+
+case "${1:-}" in
+    check|run) mode=$1 ;;
+    *) echo "Usage: orangepi-bluetooth {check|run}" >&2; exit 2 ;;
+esac
+[ "$#" -eq 1 ] || fail "unexpected arguments"
+
+[ "$(cat /proc/device-tree/model)" = "Orange Pi Zero 3W" ] || fail "unexpected board"
+[ -c /dev/ttyS1 ] || fail "missing Bluetooth UART /dev/ttyS1"
+[ -d /sys/module/aic8800_bsp ] && [ -d /sys/module/aic8800_fdrv ] ||
+    fail "the shared AIC SDIO drivers must already be loaded"
+[ -d /sys/class/net/wlan0 ] || fail "shared AIC firmware has no wlan0 interface"
+for firmware in fw_adid_8800d80_u02.bin fw_patch_8800d80_u02.bin \
+    fw_patch_table_8800d80_u02.bin fw_patch_8800d80_u02_ext0.bin; do
+    [ -r "/lib/firmware/aic8800d80/$firmware" ] || fail "missing $firmware"
+done
+for tool in hciattach modprobe flock readlink; do
+    command -v "$tool" >/dev/null || fail "missing $tool"
+done
+
+radio=
+for entry in /sys/class/rfkill/rfkill*; do
+    [ -r "$entry/name" ] && [ -r "$entry/type" ] || continue
+    [ "$(cat "$entry/name")" = "sunxi-bt" ] || continue
+    [ "$(cat "$entry/type")" = "bluetooth" ] || continue
+    [ -z "$radio" ] || fail "multiple sunxi-bt rfkill entries"
+    radio=$entry
+done
+[ -n "$radio" ] || fail "missing sunxi-bt rfkill entry"
+[ "$(cat "$radio/hard")" = 0 ] || fail "Bluetooth is hardware blocked"
+soft=$(cat "$radio/soft")
+case "$soft" in 0|1) ;; *) fail "invalid Bluetooth rfkill state" ;; esac
+
+if [ "$mode" = check ]; then
+    echo "orangepi-bluetooth: prerequisites found; ttyS1 H4 1500000 baud, flow control, rfkill soft=$soft"
+    echo "orangepi-bluetooth: no hardware changes made; HCI communication is not yet verified"
+    exit 0
+fi
+
+umask 077
+exec 9>/run/orangepi-bluetooth.lock
+flock -n 9 || fail "another helper owns ttyS1"
+for entry in /sys/class/bluetooth/hci*; do
+    [ -e "$entry" ] || continue
+    case "$(readlink -f "$entry")" in
+        */ttyS1/*) fail "ttyS1 already has an HCI controller" ;;
+    esac
+done
+
+child=
+wake_held=0
+cleanup() {
+    trap - EXIT HUP INT TERM
+    if [ -n "$child" ]; then
+        kill -TERM "$child" 2>/dev/null || :
+        wait "$child" 2>/dev/null || :
+    fi
+    if [ "$wake_held" = 1 ]; then
+        printf '0\n' > /proc/bluetooth/sleep/btwrite || :
+    fi
+}
+trap cleanup EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+modprobe hci_uart
+modprobe aic8800_btlpm
+[ -w /proc/bluetooth/sleep/btwrite ] || fail "missing AIC Bluetooth wake interface"
+if [ "$soft" = 1 ]; then
+    printf '0\n' > "$radio/soft"
+fi
+[ "$(cat "$radio/soft")" = 0 ] || fail "Bluetooth remains software blocked"
+printf '1\n' > /proc/bluetooth/sleep/btwrite
+wake_held=1
+echo "orangepi-bluetooth: attaching ttyS1; terminate this process to detach"
+echo "orangepi-bluetooth: cleanup releases BT_WAKE; Bluetooth stays unblocked and modules stay loaded"
+hciattach -n -s 1500000 /dev/ttyS1 any 1500000 flow nosleep &
+child=$!
+status=0
+wait "$child" || status=$?
+child=
+exit "$status"

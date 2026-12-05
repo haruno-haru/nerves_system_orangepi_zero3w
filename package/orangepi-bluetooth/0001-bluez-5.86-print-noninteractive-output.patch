@@ -1,0 +1,32 @@
+From: haruno-haru <haru@haruno.moe>
+Subject: [PATCH] shared: shell: print noninteractive output without an input
+
+Noninteractive attach executes the command without adding an input to the
+queue. Checking the input queue before handling noninteractive output
+therefore suppresses command results and errors, including btmgmt info.
+Keep the empty-input guard for interactive readline handling only.
+
+Upstream: Not submitted
+
+--- a/src/shared/shell.c
++++ b/src/shared/shell.c
+@@ -711,9 +711,6 @@
+ 	char *saved_line;
+ 	int saved_point;
+ 
+-	if (queue_isempty(data.inputs))
+-		return;
+-
+ 	if (data.mode == MODE_NON_INTERACTIVE) {
+ 		va_start(args, fmt);
+ 		vprintf(fmt, args);
+@@ -721,6 +718,9 @@
+ 		return;
+ 	}
+ 
++	if (queue_isempty(data.inputs))
++		return;
++
+ 	save_input = !RL_ISSTATE(RL_STATE_DONE);
+ 
+ 	if (save_input) {

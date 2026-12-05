@@ -1,0 +1,3 @@
+# Local BlueZ 5.86 diagnostic fixes.
+sha256  d012aed5d47a5cfe556939b5ec30b0a02a021fd341e58776dc7f05ce9aa5257a  0001-bluez-5.86-print-noninteractive-output.patch
+sha256  396b841a8e9c7d71b3bfbbc8957d90cf5a159ee8b428adbf79386a6a7c6984f6  0002-bluez-5.86-preserve-global-monitor-records.patch
