@@ -4,10 +4,13 @@ Experimental bring-up for the Allwinner A733 board (six Cortex-A55 and two
 Cortex-A76 cores). This is a separate target from the H618 Orange Pi Zero 3.
 
 The source-built system boots on a 12 GiB board, with USB networking and
-SSH/IEx access. Wi-Fi scanning and persistence across a software reboot have
-been verified. Wi-Fi association and the other peripherals still need testing.
+SSH/IEx access. Wi-Fi scanning, Bluetooth LE discovery and persistence across
+a software reboot have been verified. Native hardware tests also cover GPU
+rendering and compute, Vulkan image transfer, G2D fill/blit and H.264 encoding.
+These are bounded functional checks, not API conformance or performance claims.
+Wi-Fi association, external connectors and other operations still need testing.
 
-The system builds the vendor kernel, board DTB and matched AIC Wi-Fi modules
+The system builds the vendor kernel, board DTB and matched peripheral modules
 from pinned sources and verified patches through Buildroot. Boot components
 and Wi-Fi firmware are imported separately from a verified local baseline.
 Their source and redistribution requirements remain unresolved. Local binary
@@ -22,6 +25,8 @@ the Nerves system build prerequisites:
 
 ```sh
 python3 scripts/import-baseline.py /path/to/captured-baseline
+python3 scripts/import-powervr-assets.py
+python3 scripts/import-cedar-assets.py
 mix deps.get
 mix compile
 ```
@@ -29,6 +34,23 @@ mix compile
 The import checks 13 boot/firmware files and preserves the Wi-Fi firmware
 alias. It never imports a kernel or modules into the source build. See
 [linux/README.md](linux/README.md) for kernel pins and build details.
+
+The default configuration includes native diagnostic tools and the local
+PowerVR and Cedar providers. Their importers verify pinned vendor assets;
+the binaries and headers remain excluded from Git and have unresolved
+redistribution rights. See [PowerVR](package/orangepi-powervr/README.md) and
+[Cedar](package/orangepi-cedar/README.md) for asset and ABI requirements.
+An SDK assembled with these assets is not automatically redistributable.
+
+Header buses are opt-in through `BR2_ORANGEPI_HEADER_INTERFACES`. The image
+build checks pin conflicts before applying selections to the original board
+DTB. See [header configuration](board/header-overlays/README.md).
+Bluetooth controller attachment is also explicit; run
+`orangepi-bluetooth check`, then keep `orangepi-bluetooth run` supervised while
+using the controller. Neither diagnostic package automatically starts services.
+
+Native qualification programs live in [examples/bringup/native](examples/bringup/native/README.md).
+Application library boundaries and names are not defined by these diagnostics.
 
 The original 0.0.1-dev bootstrap firmware uses captured kernel artifacts.
 Its import remains available with `scripts/import-baseline.py --bootstrap`.
