@@ -113,6 +113,21 @@
       "name": "1002-cedar-ve-qualify-codec-makefile-path.patch",
       "sha256": "223ae995b7ff0d3d7342a083bdacd9b1496f3c57c87133943b2be335f0cf24d6",
       "size": 582
+    },
+    {
+      "name": "1003-powervr-drop-global-secondary-target.patch",
+      "sha256": "e928ad10d1a53ff99ce8f3220784e09a603905ed4d0037309ccb09d6405b890d",
+      "size": 685
+    },
+    {
+      "name": "1004-powervr-recognize-nerves-aarch64-toolchain.patch",
+      "sha256": "d8ec6f0843039ed7b13225e59d0bc2d3d638e7bb9cae60b3f9706947f174d8a6",
+      "size": 1018
+    },
+    {
+      "name": "1005-orangepizero3w-correct-pcie-sideband-gpios.patch",
+      "sha256": "c949c67108fc5cd952401f61b7b38ba6dcfeb7ae7ed75d63d78225b03c999b77",
+      "size": 2730
     }
   ]
 }

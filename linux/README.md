@@ -12,18 +12,23 @@ against `linux.hash`. The verified compact config and original upstream
 patches live in `upstream/`; `verify-inputs.py` checks their hashes and both
 patch series before application, then records the applied order.
 
-The board build override requests Image, the board DTB and only the two AIC
-Wi-Fi modules. It writes their `.o` paths to source `modules.order`, allowing
-normal Buildroot module installation, stripping and final depmod to run.
+The normal Buildroot Linux build compiles all configured modules and lets
+Kbuild generate `modules.order`. A post-build hook also builds the matching
+PowerVR module into `.nerves-gpu`, avoiding stale generated files shipped in
+the vendor archive. Both use normal kernel module installation and stripping;
+the external GPU entry is appended to installed `modules.order` before the
+Buildroot final depmod step. No module is automatically loaded by these hooks.
 `LOCALVERSION=` suppresses the Git-dependent `+`; installation still uses
 the actual probed kernel release. Build outputs include `kernel.release` and
 `kernel-source.json` for inspection. Boot binaries and Wi-Fi firmware come
 from the separate vendor-assets package, which supplies no captured modules.
 
-The standalone source build has passed; the new full Nerves SDK/firmware path
-still needs build and board-boot validation. Preserve the bootstrap recovery
-firmware while validating it. The manual preparation script below remains
-available for isolated reproduction.
+The source-built Nerves system has booted with USB SSH and 12 GiB RAM. The
+expanded set of 464 configured modules plus PowerVR has compiled with the
+existing SDK and passed isolated installation, dependency and symbol checks.
+These build checks do not establish physical peripheral operation. Preserve
+the recovery firmware while qualifying hardware. The manual preparation
+script below remains available for isolated reproduction.
 
 From the repository root, choose a new or empty directory whose parent exists:
 
@@ -44,9 +49,12 @@ Use Linux to resolve the configuration and build. Install Git, Python 3,
 make, flex, bison, a suitable arm64 cross compiler, OpenSSL/libelf development
 headers and dwarves/pahole. The base enables DWARF5/BTF. The captured vendor
 kernel used Debian GCC 14.2.0-19. Nerves GCC 15.3.0 has built the Image, board
-DTB and AIC Wi-Fi modules. One upstream patch fixes a GCC 15 host libbpf
-error; local patches fix two source paths for builds with a separate output
-directory. Put the selected cross compiler on PATH before running make.
+DTB, all 464 configured modules and PowerVR. One upstream patch fixes a GCC 15
+host libbpf error. Local patches fix two source paths, remove the PowerVR
+global `.SECONDARY` declaration that conflicts with GNU make 4.4 Kbuild, and
+map the Nerves compiler triplet to the existing AArch64 GNU profile. The GPU
+patches do not change compiler flags. Put the selected cross compiler on PATH
+before running make.
 
 ```sh
 # Use absolute paths; keep the output directory separate from source.
@@ -81,8 +89,10 @@ modules into a separate staging root, regenerate depmod data, and load BSP
 first. Do not mix captured modules or another AIC DKMS driver into this tree.
 Use `include/config/kernel.release` from the output directory for module
 installation; the vendor version script can append `+` for a patched Git tree.
-Armbian's separate GPU module and proprietary multimedia userspace hooks are
-not invoked. This preparation does not create a bootable Nerves system.
+The integrated build includes the separate GPU module. It does not install
+proprietary GPU, NPU or multimedia userspace; those runtimes and their firmware
+need separate provenance and compatibility checks. The standalone preparation
+script and minimal build example above do not create a bootable Nerves system.
 
 The kernel still needs matched AIC8800D80 SDIO firmware. The captured set
 matches `armbian/firmware` commit `85521a44f05d300b70f1e48e3dbda3c03f0a4231`,
@@ -95,9 +105,10 @@ board-specific boot0 and DRAM parameters; rebuilding vendor U-Boot still
 requires those binary inputs and Orange Pi's packaging tools. Their complete
 source and licensing are separate blockers to a distributable source build.
 
-Preparation, configuration, Image/DTB and the two selected AIC modules have
-built successfully with Nerves GCC 15.3.0. The DTB is byte-identical to the
-captured static board DTB, and both modules match the built kernel release.
-The resolved configuration preserves the RAM, USB recovery, Wi-Fi and rootfs
-requirements above. The integrated Nerves firmware still needs build and
-board-boot validation; firmware and bootloader binary caveats remain.
+The expanded modules retain `6.6.98-nerves-sun60iw2` and preserve the existing
+Image, DTB, resolved configuration and all previously exported symbols. The
+464 in-tree modules plus PowerVR occupy about 27 MiB after stripping. Standard
+SPI-NG/spidev support is already built in; device-tree routing and external
+wiring still determine available interfaces. Image installation also preserves
+`sun60i-a733-orangepi-zero3w.base.dtb` for reproducible header composition.
+Firmware and bootloader binary caveats remain.

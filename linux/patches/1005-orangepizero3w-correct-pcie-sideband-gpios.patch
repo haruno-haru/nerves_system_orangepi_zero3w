@@ -1,0 +1,67 @@
+From: haruno-haru <haru@haruno.moe>
+Subject: [PATCH] arm64: dts: correct Zero 3W PCIe sideband GPIOs
+
+The Zero 3W schematic routes PCIe power enable to PD23 and PERST# to
+PD22. The old commented PL3 power assignment belongs to the expansion
+header. Describe power as active high and reset and WAKE# as active low.
+
+Initialize power disabled so acquisition does not pulse the accessory's
+enable before reset is asserted. WAKE# is driven by the endpoint, so
+request it as an input and never drive it from the root complex.
+
+Keep the existing cold-start sequence: assert PERST# during acquisition,
+enable power, hold reset low for 100 ms, then release reset. The existing
+raw reset writes deliberately bypass the active-low descriptor flag.
+When reset is present, always complete this pulse even if the initial link
+status still reports up, so an asserted reset cannot be left unreleased.
+
+--- a/arch/arm64/boot/dts/allwinner/sun60i-a733-orangepi-zero3w.dts
++++ b/arch/arm64/boot/dts/allwinner/sun60i-a733-orangepi-zero3w.dts
+@@ -1792,9 +1792,9 @@
+ };
+ 
+ &pcie_rc {
+-	//power-gpios =  <&r_pio PL 3 GPIO_ACTIVE_HIGH>;
+-	//reset-gpios = <&pio PD 22 GPIO_ACTIVE_HIGH>;
+-	wake-gpios = <&pio PD 21 GPIO_ACTIVE_HIGH>;
++	power-gpios = <&pio PD 23 GPIO_ACTIVE_HIGH>;
++	reset-gpios = <&pio PD 22 GPIO_ACTIVE_LOW>;
++	wake-gpios = <&pio PD 21 GPIO_ACTIVE_LOW>;
+ 	pcie1v8-supply = <&reg_bldo1>;
+ 	pcie3v3-supply = <&reg_dcdc1>;
+ 	status = "okay";
+--- a/bsp/drivers/pci/controller/allwinner/pcie-sunxi-plat.c
++++ b/bsp/drivers/pci/controller/allwinner/pcie-sunxi-plat.c
+@@ -990,7 +990,7 @@
+ 		pci->link_gen = 0x1;
+ 	}
+ 
+-	pci->pwr_gpio = devm_gpiod_get(&pdev->dev, "power", GPIOD_OUT_HIGH);
++	pci->pwr_gpio = devm_gpiod_get(&pdev->dev, "power", GPIOD_OUT_LOW);
+ 	if (IS_ERR(pci->pwr_gpio))
+ 		sunxi_warn(&pdev->dev, "Failed to get \"power-gpios\"\n");
+ 	else
+@@ -1002,11 +1002,9 @@
+ 	else
+ 		gpiod_direction_output(pci->rst_gpio, 1);
+ 
+-	pci->wake_gpio = devm_gpiod_get(&pdev->dev, "wake", GPIOD_OUT_HIGH);
++	pci->wake_gpio = devm_gpiod_get(&pdev->dev, "wake", GPIOD_IN);
+ 	if (IS_ERR(pci->wake_gpio))
+ 		sunxi_warn(&pdev->dev, "Failed to get \"wake-gpios\"\n");
+-	else
+-		gpiod_direction_output(pci->wake_gpio, 1);
+ 
+ 	pci->pcie3v3 = devm_regulator_get_optional(&pdev->dev, "pcie3v3");
+ 	if (IS_ERR(pci->pcie3v3))
+--- a/bsp/drivers/pci/controller/allwinner/pcie-sunxi-rc.c
++++ b/bsp/drivers/pci/controller/allwinner/pcie-sunxi-rc.c
+@@ -700,7 +700,7 @@
+ 	if (!IS_ERR(pci->pwr_gpio))
+ 		gpiod_set_value(pci->pwr_gpio, 1);
+ 
+-	if (!sunxi_pcie_host_is_link_up(pp)) {
++	if (!IS_ERR(pci->rst_gpio) || !sunxi_pcie_host_is_link_up(pp)) {
+ 		sunxi_pcie_plat_ltssm_disable(pci);
+ 		if (!IS_ERR(pci->rst_gpio)) {
+ 			gpiod_set_raw_value(pci->rst_gpio, 0);

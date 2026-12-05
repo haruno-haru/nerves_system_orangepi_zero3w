@@ -1,0 +1,18 @@
+From: haruno-haru <haru@haruno.moe>
+Subject: [PATCH] gpu: avoid conflicting global intermediate targets
+
+GNU make 4.4 rejects a global .SECONDARY together with Kbuild's global
+.NOTINTERMEDIATE. Apply the same template adjustment as the pinned Armbian
+sun60iw2 GPU build hook. Generated GPU files use a separate output directory.
+
+--- a/bsp/modules/gpu/img-bxm/linux/rogue_km/build/linux/kbuild/Makefile.template
++++ b/bsp/modules/gpu/img-bxm/linux/rogue_km/build/linux/kbuild/Makefile.template
+@@ -54,8 +54,6 @@
+ 
+ include $(OUT)/config_kernel.mk
+ 
+-.SECONDARY:
+-
+ define symlink-source-file
+ @if [ ! -e $(dir $@) ]; then mkdir -p $(dir $@); fi
+ @if [ ! -h $@ ]; then ln -sf $< $@; fi

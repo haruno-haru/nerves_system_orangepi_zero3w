@@ -1,2 +1,5 @@
 1001-kconfig-normalize-gt9xx-secondary-path.patch
 1002-cedar-ve-qualify-codec-makefile-path.patch
+1003-powervr-drop-global-secondary-target.patch
+1004-powervr-recognize-nerves-aarch64-toolchain.patch
+1005-orangepizero3w-correct-pcie-sideband-gpios.patch

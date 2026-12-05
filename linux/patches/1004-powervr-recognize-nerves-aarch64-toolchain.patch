@@ -1,0 +1,18 @@
+From: haruno-haru <haru@haruno.moe>
+Subject: [PATCH] gpu: recognize the Nerves AArch64 GNU compiler triplet
+
+The DDK selects architecture profiles from gcc -dumpmachine. The Nerves
+AArch64 GNU compiler uses the same target architecture as the existing
+AArch64 GNU profile; keep the actual compiler and flags unchanged.
+
+--- a/bsp/modules/gpu/img-bxm/linux/rogue_km/build/linux/config/compiler.mk
++++ b/bsp/modules/gpu/img-bxm/linux/rogue_km/build/linux/config/compiler.mk
+@@ -65,7 +65,7 @@
+    ifneq ($$(filter i386-% i486-% i586-% i686-%,$$($(1)_compiler_preferred_target)),)
+     $(1)_compiler_preferred_target := i386-linux-gnu
+    endif
+-   ifneq ($$(filter aarch64-poky-linux arm64-%,$$($(1)_compiler_preferred_target)),)
++   ifneq ($$(filter aarch64-poky-linux aarch64-nerves-linux-gnu arm64-%,$$($(1)_compiler_preferred_target)),)
+     $(1)_compiler_preferred_target := aarch64-linux-gnu
+    endif
+    ifneq ($$(filter armv7a-cros-linux-gnueabi armv7a-cros-linux-gnueabihf,$$($(1)_compiler_preferred_target)),)
