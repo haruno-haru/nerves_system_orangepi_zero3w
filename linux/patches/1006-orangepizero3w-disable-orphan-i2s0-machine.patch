@@ -1,0 +1,19 @@
+From: haruno-haru <haru@haruno.moe>
+Subject: [PATCH] arm64: dts: disable the orphan Zero 3W I2S0 machine
+
+The board disables both the I2S0 CPU DAI and its AC101 codec, but enables
+the machine node referencing them. The machine cannot register and retries
+with deferred-probe errors whenever unrelated devices bind. Keep its status
+consistent with its disabled endpoints without changing codec or pin setup.
+
+--- a/arch/arm64/boot/dts/allwinner/sun60i-a733-orangepi-zero3w.dts
++++ b/arch/arm64/boot/dts/allwinner/sun60i-a733-orangepi-zero3w.dts
+@@ -3080,7 +3080,7 @@
+                   "SPK", "LINEOUTRN_PIN",
+                   "HPOUTL", "HPOUTL_PIN",
+                   "HPOUTR", "HPOUTR_PIN";
+-    status        = "okay";
++    status        = "disabled";
+     i2s0_cpu: soundcard-mach,cpu {
+         sound-dai = <&i2s0_plat>;
+         /* note: pll freq = 24.576M or 22.5792M * pll-fs */

@@ -3,3 +3,4 @@
 1003-powervr-drop-global-secondary-target.patch
 1004-powervr-recognize-nerves-aarch64-toolchain.patch
 1005-orangepizero3w-correct-pcie-sideband-gpios.patch
+1006-orangepizero3w-disable-orphan-i2s0-machine.patch

@@ -128,6 +128,11 @@
       "name": "1005-orangepizero3w-correct-pcie-sideband-gpios.patch",
       "sha256": "c949c67108fc5cd952401f61b7b38ba6dcfeb7ae7ed75d63d78225b03c999b77",
       "size": 2730
+    },
+    {
+      "name": "1006-orangepizero3w-disable-orphan-i2s0-machine.patch",
+      "sha256": "71af4caae4300be816bf6fea920bf96f936f8b7cb8d2be69bf2466b8696e999d",
+      "size": 889
     }
   ]
 }
