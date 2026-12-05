@@ -44,6 +44,7 @@ defmodule NervesSystemOrangepiZero3w.MixProject do
         ".local-vendor-assets",
         ".local-powervr-assets",
         ".local-cedar-assets",
+        ".local-viplite-assets",
         "board",
         "boot",
         "linux",

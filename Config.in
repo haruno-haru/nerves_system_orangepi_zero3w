@@ -21,3 +21,4 @@ config BR2_ORANGEPI_HEADER_INTERFACES
 source "$NERVES_DEFCONFIG_DIR/package/orangepi-powervr/Config.in"
 
 source "$NERVES_DEFCONFIG_DIR/package/orangepi-cedar/Config.in"
+source "$NERVES_DEFCONFIG_DIR/package/orangepi-viplite/Config.in"

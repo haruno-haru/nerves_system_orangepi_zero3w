@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "runtime_version": "VIPLite 2.0.3.2-AW-2024-08-30, numeric ABI 0x00020003",
+  "source": {
+    "repository": "https://github.com/orangepi-xunlong/rk-rootfs-build",
+    "commit": "dbb47d7342b5e802bd96108c95dfdcdc4ea249c0",
+    "base_url": "https://raw.githubusercontent.com/orangepi-xunlong/rk-rootfs-build/dbb47d7342b5e802bd96108c95dfdcdc4ea249c0/npu/"
+  },
+  "redistribution": "No redistribution grant established for the vendor binaries. Local assets only; REDISTRIBUTE=NO.",
+  "files": [
+    {
+      "path": "rootfs/usr/lib/libNBGlinker.so",
+      "source": "usr/lib/libNBGlinker.so",
+      "size": 174560,
+      "sha256": "de93bb4a7d86af67bc4ca597d12228b9b21b062601b18f33ca30393a2af4a842",
+      "mode": "0644"
+    },
+    {
+      "path": "rootfs/usr/lib/libVIPhal.so",
+      "source": "usr/lib/libVIPhal.so",
+      "size": 39248,
+      "sha256": "648444a26a1aeaec0182c0ba348b7a453134b8ccdf8282a211ce4c0f5e5e51a0",
+      "mode": "0644"
+    },
+    {
+      "path": "rootfs/usr/bin/vpm_run",
+      "source": "opt/vpm_run/vpm_run",
+      "size": 38696,
+      "sha256": "dbcea3266070d51a4e0b3aac19540814d065f3727a6045ee96e25f9464371407",
+      "mode": "0755"
+    }
+  ]
+}

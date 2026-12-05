@@ -76,7 +76,7 @@ def symbols(output):
     return imports, exports
 
 
-def verify_dependencies(destination, sysroot, readelf):
+def verify_dependencies(destination, sysroot, readelf, elf_assets=ELF_ASSETS):
     sysroot = sysroot.resolve(strict=True)
     local_lib = (destination / "usr/lib").resolve(strict=True)
     search = ((local_lib, local_lib), (sysroot / "lib", sysroot), (sysroot / "usr/lib", sysroot))
@@ -93,7 +93,7 @@ def verify_dependencies(destination, sysroot, readelf):
                 return resolved
         raise ValueError(f"missing target dependency: {name}")
 
-    pending = [(destination / name).resolve() for name in ELF_ASSETS]
+    pending = [(destination / name).resolve() for name in elf_assets]
     checked, required, provided = set(), {}, set()
     while pending:
         path = pending.pop()

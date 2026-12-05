@@ -1,0 +1,13 @@
+config BR2_PACKAGE_ORANGEPI_VIPLITE
+	bool "Orange Pi A733 VIPLite runtime (local assets)"
+	depends on BR2_aarch64
+	depends on BR2_TOOLCHAIN_USES_GLIBC
+	depends on BR2_TOOLCHAIN_HAS_THREADS
+	depends on !BR2_STATIC_LIBS
+	help
+	  Pinned Orange Pi VIPLite 2.0.3.2 runtime libraries and vpm_run
+	  for the A733 VIP9000. Requires the matched vipcore kernel module
+	  and /dev/vipcore. No model, headers or startup service is installed.
+
+	  Run scripts/import-viplite-assets.py before building. The vendor
+	  source provides no established redistribution grant; keep local.

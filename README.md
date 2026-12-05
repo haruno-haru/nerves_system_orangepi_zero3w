@@ -27,6 +27,7 @@ the Nerves system build prerequisites:
 python3 scripts/import-baseline.py /path/to/captured-baseline
 python3 scripts/import-powervr-assets.py
 python3 scripts/import-cedar-assets.py
+python3 scripts/import-viplite-assets.py
 mix deps.get
 mix compile
 ```
@@ -36,10 +37,13 @@ alias. It never imports a kernel or modules into the source build. See
 [linux/README.md](linux/README.md) for kernel pins and build details.
 
 The default configuration includes native diagnostic tools and the local
-PowerVR and Cedar providers. Their importers verify pinned vendor assets;
+PowerVR, Cedar and VIPLite providers. Their importers verify pinned vendor assets;
 the binaries and headers remain excluded from Git and have unresolved
 redistribution rights. See [PowerVR](package/orangepi-powervr/README.md) and
 [Cedar](package/orangepi-cedar/README.md) for asset and ABI requirements.
+The [VIPLite runtime](package/orangepi-viplite/README.md) installs inference
+libraries and its native runner; models are separate, and independent NPU
+numerical qualification is still in progress.
 An SDK assembled with these assets is not automatically redistributable.
 
 Header buses are opt-in through `BR2_ORANGEPI_HEADER_INTERFACES`. The image
