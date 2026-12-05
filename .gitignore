@@ -7,3 +7,5 @@
 /.local-provision/
 /tmp/
 *.fw
+/.local-powervr-assets/
+/.local-cedar-assets/

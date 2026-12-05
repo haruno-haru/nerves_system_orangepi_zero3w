@@ -1,0 +1,14 @@
+config BR2_PACKAGE_ORANGEPI_CEDAR
+	bool "Orange Pi A733 Cedar codecs (local assets)"
+	depends on BR2_aarch64
+	depends on BR2_TOOLCHAIN_USES_GLIBC
+	depends on BR2_TOOLCHAIN_HAS_THREADS
+	depends on !BR2_STATIC_LIBS
+	help
+	  Pinned Allwinner Cedar decoder/encoder libraries and the native
+	  vdecoderdemo/vencoderdemo programs. Requires matching Cedar kernel
+	  drivers and DMA heaps. Headers are installed under include/cedarc
+	  in the SDK only. This is a vendor API, not a V4L2 codec provider.
+
+	  Run scripts/import-cedar-assets.py before building. The vendor
+	  archive contains no redistribution grant; assets remain local.

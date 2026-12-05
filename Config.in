@@ -1,2 +1,23 @@
 source "$NERVES_DEFCONFIG_DIR/package/orangepi-bootstrap/Config.in"
 source "$NERVES_DEFCONFIG_DIR/package/orangepi-vendor-assets/Config.in"
+
+config BR2_ORANGEPI_HEADER_CONFIGURATION
+	bool
+	default y
+	select BR2_PACKAGE_HOST_DTC
+
+config BR2_ORANGEPI_HEADER_INTERFACES
+	string "Optional Orange Pi Zero 3W header interfaces"
+	default ""
+	help
+	  Space-separated header interfaces to enable in the image device tree.
+	  Leave empty to preserve the original board configuration. Examples:
+	  i2c0 uart2 spi3 pwm0_0
+
+	  Available selections and pin conflicts are documented in
+	  board/header-overlays/README.md. The image build validates the
+	  selection and rejects conflicts before replacing the staged DTB.
+
+source "$NERVES_DEFCONFIG_DIR/package/orangepi-powervr/Config.in"
+
+source "$NERVES_DEFCONFIG_DIR/package/orangepi-cedar/Config.in"

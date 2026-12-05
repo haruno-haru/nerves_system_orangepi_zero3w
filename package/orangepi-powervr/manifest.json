@@ -1,0 +1,469 @@
+{
+  "schema_version": 1,
+  "ddk_version": "24.2.6603887",
+  "gpu_bvnc": "36.56.104.183",
+  "source": {
+    "repository": "https://github.com/orangepi-xunlong/rk-rootfs-build",
+    "commit": "dbb47d7342b5e802bd96108c95dfdcdc4ea249c0",
+    "path": "xserver_trixie/xserver-xorg-img-bxm_1.21.1-2_arm64.deb",
+    "url": "https://raw.githubusercontent.com/orangepi-xunlong/rk-rootfs-build/dbb47d7342b5e802bd96108c95dfdcdc4ea249c0/xserver_trixie/xserver-xorg-img-bxm_1.21.1-2_arm64.deb",
+    "size": 26530244,
+    "sha256": "83c465d176cc62d856c202ceb6d7d53015652e9ae141131df6568b94045719de"
+  },
+  "redistribution": "No vendor license or redistribution grant was present in the inspected archive. Local use only pending clarification.",
+  "files": [
+    {
+      "source": "lib/firmware/rgx.fw.36.56.104.183",
+      "path": "rootfs/lib/firmware/rgx.fw.36.56.104.183",
+      "type": "file",
+      "source_size": 139264,
+      "source_sha256": "43eb5d054ee98bc975274198d2ed440e2f0f50b7ffcd0996a4022949f2c7909f",
+      "size": 139264,
+      "sha256": "43eb5d054ee98bc975274198d2ed440e2f0f50b7ffcd0996a4022949f2c7909f",
+      "mode": "0644"
+    },
+    {
+      "source": "lib/firmware/rgx.sh.36.56.104.183",
+      "path": "rootfs/lib/firmware/rgx.sh.36.56.104.183",
+      "type": "file",
+      "source_size": 272408,
+      "source_sha256": "71e1b1da9b4c6b42468e378e8b835306920568088bc6669879db4a108a7747c9",
+      "size": 272408,
+      "sha256": "71e1b1da9b4c6b42468e378e8b835306920568088bc6669879db4a108a7747c9",
+      "mode": "0644"
+    },
+    {
+      "source": "usr/lib/libGLESv1_CM_PVR_MESA.so",
+      "path": "rootfs/usr/lib/libGLESv1_CM_PVR_MESA.so",
+      "type": "symlink",
+      "link": "libGLESv1_CM_PVR_MESA.so.24.2.6603887"
+    },
+    {
+      "source": "usr/lib/libGLESv1_CM_PVR_MESA.so.24.2.6603887",
+      "path": "rootfs/usr/lib/libGLESv1_CM_PVR_MESA.so.24.2.6603887",
+      "type": "file",
+      "source_size": 629944,
+      "source_sha256": "99c2ebc0b62633a87c724b3d764c5f3df669317f8dee9f0996a8f25bbaa2d7bb",
+      "size": 629944,
+      "sha256": "99c2ebc0b62633a87c724b3d764c5f3df669317f8dee9f0996a8f25bbaa2d7bb",
+      "mode": "0755",
+      "elf": "aarch64"
+    },
+    {
+      "source": "usr/lib/libGLESv2_PVR_MESA.so",
+      "path": "rootfs/usr/lib/libGLESv2_PVR_MESA.so",
+      "type": "symlink",
+      "link": "libGLESv2_PVR_MESA.so.24.2.6603887"
+    },
+    {
+      "source": "usr/lib/libGLESv2_PVR_MESA.so.24.2.6603887",
+      "path": "rootfs/usr/lib/libGLESv2_PVR_MESA.so.24.2.6603887",
+      "type": "file",
+      "source_size": 1642224,
+      "source_sha256": "fe1453c5b185e54389573787e37412e7c11ac06521b8d1cf78860f15ac862e20",
+      "size": 1642224,
+      "sha256": "fe1453c5b185e54389573787e37412e7c11ac06521b8d1cf78860f15ac862e20",
+      "mode": "0755",
+      "elf": "aarch64"
+    },
+    {
+      "source": "usr/lib/libPVROCL.so",
+      "path": "rootfs/usr/lib/libPVROCL.so",
+      "type": "symlink",
+      "link": "libPVROCL.so.24.2.6603887"
+    },
+    {
+      "source": "usr/lib/libPVROCL.so.1",
+      "path": "rootfs/usr/lib/libPVROCL.so.1",
+      "type": "symlink",
+      "link": "libPVROCL.so.24.2.6603887"
+    },
+    {
+      "source": "usr/lib/libPVROCL.so.24.2.6603887",
+      "path": "rootfs/usr/lib/libPVROCL.so.24.2.6603887",
+      "type": "file",
+      "source_size": 516752,
+      "source_sha256": "5a355d13de8fad140093feb995ef3aaed95798795e53057beead80294724b6fc",
+      "size": 516752,
+      "sha256": "5a355d13de8fad140093feb995ef3aaed95798795e53057beead80294724b6fc",
+      "mode": "0755",
+      "elf": "aarch64"
+    },
+    {
+      "source": "usr/lib/libPVRScopeServices.so",
+      "path": "rootfs/usr/lib/libPVRScopeServices.so",
+      "type": "symlink",
+      "link": "libPVRScopeServices.so.24.2.6603887"
+    },
+    {
+      "source": "usr/lib/libPVRScopeServices.so.24.2.6603887",
+      "path": "rootfs/usr/lib/libPVRScopeServices.so.24.2.6603887",
+      "type": "file",
+      "source_size": 80176,
+      "source_sha256": "020b4dcd6892e5f905d7ec31d67c39689c49729ff755f41e1921be68947422bd",
+      "size": 80176,
+      "sha256": "020b4dcd6892e5f905d7ec31d67c39689c49729ff755f41e1921be68947422bd",
+      "mode": "0755",
+      "elf": "aarch64"
+    },
+    {
+      "source": "usr/lib/libVK_IMG.so",
+      "path": "rootfs/usr/lib/libVK_IMG.so",
+      "type": "symlink",
+      "link": "libVK_IMG.so.24.2.6603887"
+    },
+    {
+      "source": "usr/lib/libVK_IMG.so.1",
+      "path": "rootfs/usr/lib/libVK_IMG.so.1",
+      "type": "symlink",
+      "link": "libVK_IMG.so.24.2.6603887"
+    },
+    {
+      "source": "usr/lib/libVK_IMG.so.24.2.6603887",
+      "path": "rootfs/usr/lib/libVK_IMG.so.24.2.6603887",
+      "type": "file",
+      "source_size": 919944,
+      "source_sha256": "6bbb29dff35d3b80886d6007aab45f892e399789dcc7a1b2586361a15242db12",
+      "size": 919944,
+      "sha256": "6bbb29dff35d3b80886d6007aab45f892e399789dcc7a1b2586361a15242db12",
+      "mode": "0755",
+      "elf": "aarch64"
+    },
+    {
+      "source": "usr/lib/libglslcompiler.so",
+      "path": "rootfs/usr/lib/libglslcompiler.so",
+      "type": "symlink",
+      "link": "libglslcompiler.so.24.2.6603887"
+    },
+    {
+      "source": "usr/lib/libglslcompiler.so.24.2.6603887",
+      "path": "rootfs/usr/lib/libglslcompiler.so.24.2.6603887",
+      "type": "file",
+      "source_size": 973376,
+      "source_sha256": "55a6dbd1b9982b8923cfd25a66ecd74fb6ddf755289df3922979377a4f80044c",
+      "size": 973376,
+      "sha256": "55a6dbd1b9982b8923cfd25a66ecd74fb6ddf755289df3922979377a4f80044c",
+      "mode": "0755",
+      "elf": "aarch64"
+    },
+    {
+      "source": "usr/lib/libpvr_dri_support.so",
+      "path": "rootfs/usr/lib/libpvr_dri_support.so",
+      "type": "symlink",
+      "link": "libpvr_dri_support.so.24.2.6603887"
+    },
+    {
+      "source": "usr/lib/libpvr_dri_support.so.24.2.6603887",
+      "path": "rootfs/usr/lib/libpvr_dri_support.so.24.2.6603887",
+      "type": "file",
+      "source_size": 331152,
+      "source_sha256": "cab75317118b014aad2bb5f9c53527247758f15efe895580d0ca0d73581c2c3f",
+      "size": 331152,
+      "sha256": "cab75317118b014aad2bb5f9c53527247758f15efe895580d0ca0d73581c2c3f",
+      "mode": "0755",
+      "elf": "aarch64"
+    },
+    {
+      "source": "usr/lib/libsrv_um.so",
+      "path": "rootfs/usr/lib/libsrv_um.so",
+      "type": "symlink",
+      "link": "libsrv_um.so.24.2.6603887"
+    },
+    {
+      "source": "usr/lib/libsrv_um.so.24.2.6603887",
+      "path": "rootfs/usr/lib/libsrv_um.so.24.2.6603887",
+      "type": "file",
+      "source_size": 473992,
+      "source_sha256": "056a3c65f267636ddcaa58aec0079f0b486503775aa833241f28bb1f6fc6574e",
+      "size": 473992,
+      "sha256": "056a3c65f267636ddcaa58aec0079f0b486503775aa833241f28bb1f6fc6574e",
+      "mode": "0755",
+      "elf": "aarch64"
+    },
+    {
+      "source": "usr/lib/libsutu_display.so",
+      "path": "rootfs/usr/lib/libsutu_display.so",
+      "type": "symlink",
+      "link": "libsutu_display.so.24.2.6603887"
+    },
+    {
+      "source": "usr/lib/libsutu_display.so.24.2.6603887",
+      "path": "rootfs/usr/lib/libsutu_display.so.24.2.6603887",
+      "type": "file",
+      "source_size": 51936,
+      "source_sha256": "322b9cb8c83dc6a015666a250814d9bf2e5d8ca6c250f3e2ac5db7fd52c405aa",
+      "size": 51936,
+      "sha256": "322b9cb8c83dc6a015666a250814d9bf2e5d8ca6c250f3e2ac5db7fd52c405aa",
+      "mode": "0755",
+      "elf": "aarch64"
+    },
+    {
+      "source": "usr/lib/libufwriter.so",
+      "path": "rootfs/usr/lib/libufwriter.so",
+      "type": "symlink",
+      "link": "libufwriter.so.24.2.6603887"
+    },
+    {
+      "source": "usr/lib/libufwriter.so.24.2.6603887",
+      "path": "rootfs/usr/lib/libufwriter.so.24.2.6603887",
+      "type": "file",
+      "source_size": 50152936,
+      "source_sha256": "0016cc5859515916c85866a0aebc75afa7cc0405a631f9f038b7ecd48f5144e9",
+      "size": 50152936,
+      "sha256": "0016cc5859515916c85866a0aebc75afa7cc0405a631f9f038b7ecd48f5144e9",
+      "mode": "0755",
+      "elf": "aarch64"
+    },
+    {
+      "source": "usr/lib/libusc.so",
+      "path": "rootfs/usr/lib/libusc.so",
+      "type": "symlink",
+      "link": "libusc.so.24.2.6603887"
+    },
+    {
+      "source": "usr/lib/libusc.so.24.2.6603887",
+      "path": "rootfs/usr/lib/libusc.so.24.2.6603887",
+      "type": "file",
+      "source_size": 2087152,
+      "source_sha256": "45f6b8b9816e05df4845dc4125b54e9b9b395992b07ef8896db23f69a3dc8b1f",
+      "size": 2087152,
+      "sha256": "45f6b8b9816e05df4845dc4125b54e9b9b395992b07ef8896db23f69a3dc8b1f",
+      "mode": "0755",
+      "elf": "aarch64"
+    },
+    {
+      "source": "usr/local/lib/libEGL.so",
+      "path": "rootfs/usr/lib/libEGL.so",
+      "type": "symlink",
+      "link": "libEGL.so.1"
+    },
+    {
+      "source": "usr/local/lib/libEGL.so.1",
+      "path": "rootfs/usr/lib/libEGL.so.1",
+      "type": "symlink",
+      "link": "libEGL.so.1.0.0"
+    },
+    {
+      "source": "usr/local/lib/libEGL.so.1.0.0",
+      "path": "rootfs/usr/lib/libEGL.so.1.0.0",
+      "type": "file",
+      "source_size": 333272,
+      "source_sha256": "bc71ad8638e6dcf9da1c648358031832f2cba64021240214aacbcf5ef12d2fad",
+      "size": 333272,
+      "sha256": "bc71ad8638e6dcf9da1c648358031832f2cba64021240214aacbcf5ef12d2fad",
+      "mode": "0755",
+      "elf": "aarch64"
+    },
+    {
+      "source": "usr/local/lib/libGLESv1_CM.so",
+      "path": "rootfs/usr/lib/libGLESv1_CM.so",
+      "type": "symlink",
+      "link": "libGLESv1_CM.so.1"
+    },
+    {
+      "source": "usr/local/lib/libGLESv1_CM.so.1",
+      "path": "rootfs/usr/lib/libGLESv1_CM.so.1",
+      "type": "symlink",
+      "link": "libGLESv1_CM.so.1.1.0"
+    },
+    {
+      "source": "usr/local/lib/libGLESv1_CM.so.1.1.0",
+      "path": "rootfs/usr/lib/libGLESv1_CM.so.1.1.0",
+      "type": "file",
+      "source_size": 34800,
+      "source_sha256": "1323307a2097f75705adfc656e94c940c7b79afb5c2638f372e8cd31bd0ef601",
+      "size": 34800,
+      "sha256": "1323307a2097f75705adfc656e94c940c7b79afb5c2638f372e8cd31bd0ef601",
+      "mode": "0755",
+      "elf": "aarch64"
+    },
+    {
+      "source": "usr/local/lib/libGLESv2.so",
+      "path": "rootfs/usr/lib/libGLESv2.so",
+      "type": "symlink",
+      "link": "libGLESv2.so.2"
+    },
+    {
+      "source": "usr/local/lib/libGLESv2.so.2",
+      "path": "rootfs/usr/lib/libGLESv2.so.2",
+      "type": "symlink",
+      "link": "libGLESv2.so.2.0.0"
+    },
+    {
+      "source": "usr/local/lib/libGLESv2.so.2.0.0",
+      "path": "rootfs/usr/lib/libGLESv2.so.2.0.0",
+      "type": "file",
+      "source_size": 78360,
+      "source_sha256": "7fc44a7140101f43c84a3d6b9c9ae42efab136aad90d5e0c6aa815ac53940706",
+      "size": 78360,
+      "sha256": "7fc44a7140101f43c84a3d6b9c9ae42efab136aad90d5e0c6aa815ac53940706",
+      "mode": "0755",
+      "elf": "aarch64"
+    },
+    {
+      "source": "usr/local/lib/libgbm.so",
+      "path": "rootfs/usr/lib/libgbm.so",
+      "type": "symlink",
+      "link": "libgbm.so.1"
+    },
+    {
+      "source": "usr/local/lib/libgbm.so.1",
+      "path": "rootfs/usr/lib/libgbm.so.1",
+      "type": "symlink",
+      "link": "libgbm.so.1.0.0"
+    },
+    {
+      "source": "usr/local/lib/libgbm.so.1.0.0",
+      "path": "rootfs/usr/lib/libgbm.so.1.0.0",
+      "type": "file",
+      "source_size": 93456,
+      "source_sha256": "94677418405101cf79292c5c4942c153de6d0f14534a6a73369ef19df092cab0",
+      "size": 93456,
+      "sha256": "94677418405101cf79292c5c4942c153de6d0f14534a6a73369ef19df092cab0",
+      "mode": "0755",
+      "elf": "aarch64"
+    },
+    {
+      "source": "usr/local/lib/libglapi.so",
+      "path": "rootfs/usr/lib/libglapi.so",
+      "type": "symlink",
+      "link": "libglapi.so.0"
+    },
+    {
+      "source": "usr/local/lib/libglapi.so.0",
+      "path": "rootfs/usr/lib/libglapi.so.0",
+      "type": "symlink",
+      "link": "libglapi.so.0.0.0"
+    },
+    {
+      "source": "usr/local/lib/libglapi.so.0.0.0",
+      "path": "rootfs/usr/lib/libglapi.so.0.0.0",
+      "type": "file",
+      "source_size": 446096,
+      "source_sha256": "7feb89342d531535c7e5f0fbde77c19a9d6eac22c3c5d7a1bf0bf994812508a4",
+      "size": 446096,
+      "sha256": "7feb89342d531535c7e5f0fbde77c19a9d6eac22c3c5d7a1bf0bf994812508a4",
+      "mode": "0755",
+      "elf": "aarch64"
+    },
+    {
+      "source": "usr/local/lib/libpvr_mesa_wsi.so",
+      "path": "rootfs/usr/lib/libpvr_mesa_wsi.so",
+      "type": "file",
+      "source_size": 4653768,
+      "source_sha256": "4a2ca601e1856440e9fca9f2c1b5a8e7ce8a1d21cf65c2e8311f9eb18fd33b93",
+      "size": 4653768,
+      "sha256": "4a2ca601e1856440e9fca9f2c1b5a8e7ce8a1d21cf65c2e8311f9eb18fd33b93",
+      "mode": "0755",
+      "elf": "aarch64"
+    },
+    {
+      "source": "usr/local/lib/dri/pvr_dri.so",
+      "path": "rootfs/usr/lib/dri/pvr_dri.so",
+      "type": "file",
+      "source_size": 15378624,
+      "source_sha256": "282441affd17f8194b78347db5a6f2bd91d143e5ebee5391c72320e63a62ef01",
+      "size": 15378624,
+      "sha256": "282441affd17f8194b78347db5a6f2bd91d143e5ebee5391c72320e63a62ef01",
+      "mode": "0755",
+      "elf": "aarch64"
+    },
+    {
+      "source": "usr/local/lib/dri/sunxi-drm_dri.so",
+      "path": "rootfs/usr/lib/dri/sunxi-drm_dri.so",
+      "type": "file",
+      "source_size": 15378624,
+      "source_sha256": "282441affd17f8194b78347db5a6f2bd91d143e5ebee5391c72320e63a62ef01",
+      "size": 15378624,
+      "sha256": "282441affd17f8194b78347db5a6f2bd91d143e5ebee5391c72320e63a62ef01",
+      "mode": "0755",
+      "elf": "aarch64"
+    },
+    {
+      "source": "usr/local/lib/pkgconfig/dri.pc",
+      "path": "staging/usr/lib/pkgconfig/dri.pc",
+      "type": "file",
+      "source_size": 213,
+      "source_sha256": "6c465469ce014907658d98f565278c24d9854f95aa64567e37a46c3c1567ee60",
+      "size": 207,
+      "sha256": "3667ab5bed74741f005c656c2649d11e979825b372756c4d1748141c43eb70c8",
+      "mode": "0644",
+      "transform": "prefix-usr"
+    },
+    {
+      "source": "usr/local/lib/pkgconfig/egl.pc",
+      "path": "staging/usr/lib/pkgconfig/egl.pc",
+      "type": "file",
+      "source_size": 251,
+      "source_sha256": "4225ef4b587104d1157a07a8eed81020d8efed0c15a7f0dc629bd9283cce467c",
+      "size": 245,
+      "sha256": "15caef80bd597012933bd537b0c6e65e206bf67be425d6c610a07ab7f8a71c89",
+      "mode": "0644",
+      "transform": "prefix-usr"
+    },
+    {
+      "source": "usr/local/lib/pkgconfig/gbm.pc",
+      "path": "staging/usr/lib/pkgconfig/gbm.pc",
+      "type": "file",
+      "source_size": 228,
+      "source_sha256": "fad4d51e256ffde4ad3b2eb13d2301fce18cb5db2f0583e60c045f75234256d5",
+      "size": 222,
+      "sha256": "ffdaad4151ee2a82f487a0afacfcc473fa7d6718d4d43cf320416d3a70c81061",
+      "mode": "0644",
+      "transform": "prefix-usr"
+    },
+    {
+      "source": "usr/local/lib/pkgconfig/glesv1_cm.pc",
+      "path": "staging/usr/lib/pkgconfig/glesv1_cm.pc",
+      "type": "file",
+      "source_size": 240,
+      "source_sha256": "d76f59540a6d72bca0365a9ad4f653cfa345a070c8c2f46d302639404233f491",
+      "size": 234,
+      "sha256": "1b8dad8a24be2985be64dc4868747cfa032a5bcaa6d4c20555d3e2cfe33706b3",
+      "mode": "0644",
+      "transform": "prefix-usr"
+    },
+    {
+      "source": "usr/local/lib/pkgconfig/glesv2.pc",
+      "path": "staging/usr/lib/pkgconfig/glesv2.pc",
+      "type": "file",
+      "source_size": 231,
+      "source_sha256": "3b01204943405a3f8f04e8f6b3e0439aa1678f68e5282389fd5d64b76bdf58ce",
+      "size": 225,
+      "sha256": "db996f8a1a316f625f3be6153c6e21d220287d070beb5c80f1659e7dacd70fd6",
+      "mode": "0644",
+      "transform": "prefix-usr"
+    },
+    {
+      "path": "rootfs/usr/local/lib/dri",
+      "type": "symlink",
+      "link": "../../lib/dri"
+    },
+    {
+      "path": "rootfs/etc/OpenCL/vendors/powervr.icd",
+      "type": "file",
+      "content": "libPVROCL.so.1\n",
+      "size": 15,
+      "sha256": "77aef0e1b5b47aa592f6bddea2a72c811db3d3aacac9e402375f57a6235183c1",
+      "mode": "0644"
+    },
+    {
+      "path": "rootfs/usr/share/vulkan/icd.d/powervr.json",
+      "type": "file",
+      "content": "{\n  \"file_format_version\": \"1.0.0\",\n  \"ICD\": {\n    \"library_path\": \"libVK_IMG.so.1\",\n    \"api_version\": \"1.0.0\"\n  }\n}\n",
+      "size": 118,
+      "sha256": "1c382a70082eb372595bdf6b4419cb8afc0b0c507b1bd6a86d193792f698e278",
+      "mode": "0644"
+    },
+    {
+      "path": "staging/usr/include/gbm.h",
+      "type": "file",
+      "input": "gbm.h",
+      "url": "https://gitlab.freedesktop.org/mesa/mesa/-/raw/mesa-24.0.1/src/gbm/main/gbm.h",
+      "size": 17461,
+      "sha256": "f80dcf33c961c8d31a9b03e3c807f4c22b4851f2950393e3245a2a19ea7ea513",
+      "mode": "0644",
+      "license": "MIT"
+    }
+  ]
+}

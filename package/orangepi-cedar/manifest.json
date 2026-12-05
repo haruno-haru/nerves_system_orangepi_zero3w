@@ -1,0 +1,646 @@
+{
+  "schema_version": 1,
+  "vendor_version": "libcedarc 2.0.0 (Debian control Version 1.0.7)",
+  "source": {
+    "repository": "https://github.com/orangepi-xunlong/rk-rootfs-build",
+    "commit": "dbb47d7342b5e802bd96108c95dfdcdc4ea249c0",
+    "url": "https://raw.githubusercontent.com/orangepi-xunlong/rk-rootfs-build/dbb47d7342b5e802bd96108c95dfdcdc4ea249c0/libcedarc/libcedarc-dev_2.0.0_arm64.deb",
+    "size": 962402,
+    "sha256": "229b69699184bbf7b0bade1540cc06cda50e20ccb5cd6da9f8c365d1bc1023d0"
+  },
+  "redistribution": "Unknown. Vendor archive has no copyright/license grant; local use only, REDISTRIBUTE=NO.",
+  "files": [
+    {
+      "path": "rootfs/etc/cedarc.conf",
+      "type": "file",
+      "mode": "0644",
+      "size": 1219,
+      "sha256": "d7ce91860a20fba6b8b4a7dd07e622169d6cd87ac3050d605e19c354f340f620",
+      "source": "etc/cedarc.conf",
+      "source_size": 1219,
+      "source_sha256": "d7ce91860a20fba6b8b4a7dd07e622169d6cd87ac3050d605e19c354f340f620"
+    },
+    {
+      "path": "rootfs/usr/bin/vdecoderdemo",
+      "type": "file",
+      "mode": "0755",
+      "size": 65024,
+      "sha256": "6e3c3a33a6477f3851e01e7ed4eb8fbbe8850c9f838959d5f1259402b71d5129",
+      "source": "usr/bin/vdecoderdemo",
+      "source_size": 65024,
+      "source_sha256": "6e3c3a33a6477f3851e01e7ed4eb8fbbe8850c9f838959d5f1259402b71d5129",
+      "elf": "aarch64"
+    },
+    {
+      "path": "rootfs/usr/bin/vencoderdemo",
+      "type": "file",
+      "mode": "0755",
+      "size": 170104,
+      "sha256": "ce3235e3c99a3f3190a2778f76726a4b17ff3ce5834c1fa038f29384a6380ce1",
+      "source": "usr/bin/vencoderdemo",
+      "source_size": 170104,
+      "source_sha256": "ce3235e3c99a3f3190a2778f76726a4b17ff3ce5834c1fa038f29384a6380ce1",
+      "elf": "aarch64"
+    },
+    {
+      "path": "rootfs/usr/lib/aarch64-linux-gnu/libMemAdapter.so",
+      "type": "symlink",
+      "link": "../libMemAdapter.so"
+    },
+    {
+      "path": "rootfs/usr/lib/aarch64-linux-gnu/libOmxCore.so",
+      "type": "symlink",
+      "link": "../libOmxCore.so"
+    },
+    {
+      "path": "rootfs/usr/lib/aarch64-linux-gnu/libOmxVdec.so",
+      "type": "symlink",
+      "link": "../libOmxVdec.so"
+    },
+    {
+      "path": "rootfs/usr/lib/aarch64-linux-gnu/libOmxVenc.so",
+      "type": "symlink",
+      "link": "../libOmxVenc.so"
+    },
+    {
+      "path": "rootfs/usr/lib/aarch64-linux-gnu/libVE.so",
+      "type": "symlink",
+      "link": "../libVE.so"
+    },
+    {
+      "path": "rootfs/usr/lib/aarch64-linux-gnu/libawavs.so",
+      "type": "symlink",
+      "link": "../libawavs.so"
+    },
+    {
+      "path": "rootfs/usr/lib/aarch64-linux-gnu/libawavs2.so",
+      "type": "symlink",
+      "link": "../libawavs2.so"
+    },
+    {
+      "path": "rootfs/usr/lib/aarch64-linux-gnu/libawh264.so",
+      "type": "symlink",
+      "link": "../libawh264.so"
+    },
+    {
+      "path": "rootfs/usr/lib/aarch64-linux-gnu/libawh265.so",
+      "type": "symlink",
+      "link": "../libawh265.so"
+    },
+    {
+      "path": "rootfs/usr/lib/aarch64-linux-gnu/libawmjpeg.so",
+      "type": "symlink",
+      "link": "../libawmjpeg.so"
+    },
+    {
+      "path": "rootfs/usr/lib/aarch64-linux-gnu/libawmjpegplus.so",
+      "type": "symlink",
+      "link": "../libawmjpegplus.so"
+    },
+    {
+      "path": "rootfs/usr/lib/aarch64-linux-gnu/libawmpeg2.so",
+      "type": "symlink",
+      "link": "../libawmpeg2.so"
+    },
+    {
+      "path": "rootfs/usr/lib/aarch64-linux-gnu/libawmpeg4base.so",
+      "type": "symlink",
+      "link": "../libawmpeg4base.so"
+    },
+    {
+      "path": "rootfs/usr/lib/aarch64-linux-gnu/libawmpeg4dx.so",
+      "type": "symlink",
+      "link": "../libawmpeg4dx.so"
+    },
+    {
+      "path": "rootfs/usr/lib/aarch64-linux-gnu/libawmpeg4h263.so",
+      "type": "symlink",
+      "link": "../libawmpeg4h263.so"
+    },
+    {
+      "path": "rootfs/usr/lib/aarch64-linux-gnu/libawmpeg4normal.so",
+      "type": "symlink",
+      "link": "../libawmpeg4normal.so"
+    },
+    {
+      "path": "rootfs/usr/lib/aarch64-linux-gnu/libawmpeg4vp6.so",
+      "type": "symlink",
+      "link": "../libawmpeg4vp6.so"
+    },
+    {
+      "path": "rootfs/usr/lib/aarch64-linux-gnu/libawvp6soft.so",
+      "type": "symlink",
+      "link": "../libawvp6soft.so"
+    },
+    {
+      "path": "rootfs/usr/lib/aarch64-linux-gnu/libawvp8.so",
+      "type": "symlink",
+      "link": "../libawvp8.so"
+    },
+    {
+      "path": "rootfs/usr/lib/aarch64-linux-gnu/libawvp9HwAL.so",
+      "type": "symlink",
+      "link": "../libawvp9HwAL.so"
+    },
+    {
+      "path": "rootfs/usr/lib/aarch64-linux-gnu/libcdc_base.so",
+      "type": "symlink",
+      "link": "../libcdc_base.so"
+    },
+    {
+      "path": "rootfs/usr/lib/aarch64-linux-gnu/libfbm.so",
+      "type": "symlink",
+      "link": "../libfbm.so"
+    },
+    {
+      "path": "rootfs/usr/lib/aarch64-linux-gnu/libsbm.so",
+      "type": "symlink",
+      "link": "../libsbm.so"
+    },
+    {
+      "path": "rootfs/usr/lib/aarch64-linux-gnu/libscaledown.so",
+      "type": "symlink",
+      "link": "../libscaledown.so"
+    },
+    {
+      "path": "rootfs/usr/lib/aarch64-linux-gnu/libvdecVcs.so",
+      "type": "symlink",
+      "link": "../libvdecVcs.so"
+    },
+    {
+      "path": "rootfs/usr/lib/aarch64-linux-gnu/libvdecoder.so",
+      "type": "symlink",
+      "link": "../libvdecoder.so"
+    },
+    {
+      "path": "rootfs/usr/lib/aarch64-linux-gnu/libvenc_base.so",
+      "type": "symlink",
+      "link": "../libvenc_base.so"
+    },
+    {
+      "path": "rootfs/usr/lib/aarch64-linux-gnu/libvenc_codec.so",
+      "type": "symlink",
+      "link": "../libvenc_codec.so"
+    },
+    {
+      "path": "rootfs/usr/lib/aarch64-linux-gnu/libvencoder.so",
+      "type": "symlink",
+      "link": "../libvencoder.so"
+    },
+    {
+      "path": "rootfs/usr/lib/aarch64-linux-gnu/libvideoengine.so",
+      "type": "symlink",
+      "link": "../libvideoengine.so"
+    },
+    {
+      "path": "rootfs/usr/lib/libMemAdapter.so",
+      "type": "file",
+      "mode": "0755",
+      "size": 44592,
+      "sha256": "0c55a47b303f9d99115d589e6bb8d02a370d12c0dac7e691c067b26f648c10a0",
+      "source": "usr/lib/aarch64-linux-gnu/libMemAdapter.so",
+      "source_size": 44592,
+      "source_sha256": "0c55a47b303f9d99115d589e6bb8d02a370d12c0dac7e691c067b26f648c10a0",
+      "elf": "aarch64"
+    },
+    {
+      "path": "rootfs/usr/lib/libOmxCore.so",
+      "type": "file",
+      "mode": "0755",
+      "size": 61752,
+      "sha256": "a29760452c43c9e9988742e0b20ad44a7558d35979f9796928272e731b04424f",
+      "source": "usr/lib/aarch64-linux-gnu/libOmxCore.so",
+      "source_size": 61752,
+      "source_sha256": "a29760452c43c9e9988742e0b20ad44a7558d35979f9796928272e731b04424f",
+      "elf": "aarch64"
+    },
+    {
+      "path": "rootfs/usr/lib/libOmxVdec.so",
+      "type": "file",
+      "mode": "0755",
+      "size": 282392,
+      "sha256": "a524cdbda7b9c7becbf4a5d1bdc83afb859aa8297b18b1b092157b6d26c6e24e",
+      "source": "usr/lib/aarch64-linux-gnu/libOmxVdec.so",
+      "source_size": 282392,
+      "source_sha256": "a524cdbda7b9c7becbf4a5d1bdc83afb859aa8297b18b1b092157b6d26c6e24e",
+      "elf": "aarch64"
+    },
+    {
+      "path": "rootfs/usr/lib/libOmxVenc.so",
+      "type": "file",
+      "mode": "0755",
+      "size": 215488,
+      "sha256": "77aa399a4d6d1bbd9d4bdf55a75dc9050902de727939165d8995be5cd4f5db7d",
+      "source": "usr/lib/aarch64-linux-gnu/libOmxVenc.so",
+      "source_size": 215488,
+      "source_sha256": "77aa399a4d6d1bbd9d4bdf55a75dc9050902de727939165d8995be5cd4f5db7d",
+      "elf": "aarch64"
+    },
+    {
+      "path": "rootfs/usr/lib/libVE.so",
+      "type": "file",
+      "mode": "0755",
+      "size": 69736,
+      "sha256": "3af49a5eb24f6832518a858274fb206d60e490985bff02f5d5be36d053f65be4",
+      "source": "usr/lib/aarch64-linux-gnu/libVE.so",
+      "source_size": 69736,
+      "source_sha256": "3af49a5eb24f6832518a858274fb206d60e490985bff02f5d5be36d053f65be4",
+      "elf": "aarch64"
+    },
+    {
+      "path": "rootfs/usr/lib/libawavs.so",
+      "type": "file",
+      "mode": "0755",
+      "size": 61624,
+      "sha256": "3d46076a1a2cb039540e2e5a945a7320791958b827024b7a6586bd2d3cc6824a",
+      "source": "usr/lib/aarch64-linux-gnu/libawavs.so",
+      "source_size": 61624,
+      "source_sha256": "3d46076a1a2cb039540e2e5a945a7320791958b827024b7a6586bd2d3cc6824a",
+      "elf": "aarch64"
+    },
+    {
+      "path": "rootfs/usr/lib/libawavs2.so",
+      "type": "file",
+      "mode": "0755",
+      "size": 69624,
+      "sha256": "7b7ba32eafc0605755a5ee4a46a1ec03a94ff004a366314689a90b1d8d8ff2ae",
+      "source": "usr/lib/aarch64-linux-gnu/libawavs2.so",
+      "source_size": 69624,
+      "source_sha256": "7b7ba32eafc0605755a5ee4a46a1ec03a94ff004a366314689a90b1d8d8ff2ae",
+      "elf": "aarch64"
+    },
+    {
+      "path": "rootfs/usr/lib/libawh264.so",
+      "type": "file",
+      "mode": "0755",
+      "size": 145496,
+      "sha256": "c977fe936a0bf1418f0a452c9769158b3ad2c8ff32aa972c1db4e21630f7fcc3",
+      "source": "usr/lib/aarch64-linux-gnu/libawh264.so",
+      "source_size": 145496,
+      "source_sha256": "c977fe936a0bf1418f0a452c9769158b3ad2c8ff32aa972c1db4e21630f7fcc3",
+      "elf": "aarch64"
+    },
+    {
+      "path": "rootfs/usr/lib/libawh265.so",
+      "type": "file",
+      "mode": "0755",
+      "size": 183840,
+      "sha256": "6adc1bba9ca552e17f6bc8a5d4b28b6cba1a6268feebfded0fa99ed199457df1",
+      "source": "usr/lib/aarch64-linux-gnu/libawh265.so",
+      "source_size": 183840,
+      "source_sha256": "6adc1bba9ca552e17f6bc8a5d4b28b6cba1a6268feebfded0fa99ed199457df1",
+      "elf": "aarch64"
+    },
+    {
+      "path": "rootfs/usr/lib/libawmjpeg.so",
+      "type": "file",
+      "mode": "0755",
+      "size": 35040,
+      "sha256": "c6c0fff04dcddc633544831430727b445a3f1fe4873c881a16aeaed958513e65",
+      "source": "usr/lib/aarch64-linux-gnu/libawmjpeg.so",
+      "source_size": 35040,
+      "source_sha256": "c6c0fff04dcddc633544831430727b445a3f1fe4873c881a16aeaed958513e65",
+      "elf": "aarch64"
+    },
+    {
+      "path": "rootfs/usr/lib/libawmjpegplus.so",
+      "type": "file",
+      "mode": "0755",
+      "size": 44168,
+      "sha256": "99b4d3dcac4e5e5c38f9e1387bc803d8d9fd6f975eb7d83899928e79e8feda9d",
+      "source": "usr/lib/aarch64-linux-gnu/libawmjpegplus.so",
+      "source_size": 44168,
+      "source_sha256": "99b4d3dcac4e5e5c38f9e1387bc803d8d9fd6f975eb7d83899928e79e8feda9d",
+      "elf": "aarch64"
+    },
+    {
+      "path": "rootfs/usr/lib/libawmpeg2.so",
+      "type": "file",
+      "mode": "0755",
+      "size": 57472,
+      "sha256": "f93ffabbb28c314769fbaaa0b2432b1cca4f4f5f160a9767fba00a76a37863de",
+      "source": "usr/lib/aarch64-linux-gnu/libawmpeg2.so",
+      "source_size": 57472,
+      "source_sha256": "f93ffabbb28c314769fbaaa0b2432b1cca4f4f5f160a9767fba00a76a37863de",
+      "elf": "aarch64"
+    },
+    {
+      "path": "rootfs/usr/lib/libawmpeg4base.so",
+      "type": "file",
+      "mode": "0755",
+      "size": 124600,
+      "sha256": "d3e89676527bbb61f424cf9b09be46db2c27db26032af9c0f3507c46843d8220",
+      "source": "usr/lib/aarch64-linux-gnu/libawmpeg4base.so",
+      "source_size": 124600,
+      "source_sha256": "d3e89676527bbb61f424cf9b09be46db2c27db26032af9c0f3507c46843d8220",
+      "elf": "aarch64"
+    },
+    {
+      "path": "rootfs/usr/lib/libawmpeg4dx.so",
+      "type": "file",
+      "mode": "0755",
+      "size": 91488,
+      "sha256": "01c72ccbd86be598867391a1e33c944c89e8beae2a1efa4044afe5e1819e08d0",
+      "source": "usr/lib/aarch64-linux-gnu/libawmpeg4dx.so",
+      "source_size": 91488,
+      "source_sha256": "01c72ccbd86be598867391a1e33c944c89e8beae2a1efa4044afe5e1819e08d0",
+      "elf": "aarch64"
+    },
+    {
+      "path": "rootfs/usr/lib/libawmpeg4h263.so",
+      "type": "file",
+      "mode": "0755",
+      "size": 71640,
+      "sha256": "fa224002a349b36131212bee325173772fa1dbb0d8e3d80bbd91446f87cb9548",
+      "source": "usr/lib/aarch64-linux-gnu/libawmpeg4h263.so",
+      "source_size": 71640,
+      "source_sha256": "fa224002a349b36131212bee325173772fa1dbb0d8e3d80bbd91446f87cb9548",
+      "elf": "aarch64"
+    },
+    {
+      "path": "rootfs/usr/lib/libawmpeg4normal.so",
+      "type": "file",
+      "mode": "0755",
+      "size": 74720,
+      "sha256": "286687b64fa5fc39ff1f3aad2c8931d3e3073707d578e36a1381eb1890553768",
+      "source": "usr/lib/aarch64-linux-gnu/libawmpeg4normal.so",
+      "source_size": 74720,
+      "source_sha256": "286687b64fa5fc39ff1f3aad2c8931d3e3073707d578e36a1381eb1890553768",
+      "elf": "aarch64"
+    },
+    {
+      "path": "rootfs/usr/lib/libawmpeg4vp6.so",
+      "type": "file",
+      "mode": "0755",
+      "size": 48760,
+      "sha256": "1e4476aa88bcca548978fae4a135c84f55ba2a7b1e096e7da0a72e0fc0d7191e",
+      "source": "usr/lib/aarch64-linux-gnu/libawmpeg4vp6.so",
+      "source_size": 48760,
+      "source_sha256": "1e4476aa88bcca548978fae4a135c84f55ba2a7b1e096e7da0a72e0fc0d7191e",
+      "elf": "aarch64"
+    },
+    {
+      "path": "rootfs/usr/lib/libawvp6soft.so",
+      "type": "file",
+      "mode": "0755",
+      "size": 59152,
+      "sha256": "bc86eb76c6f4a23e08af46b18ca8c04ce336539133722f8ac966ba1c30f585f7",
+      "source": "usr/lib/aarch64-linux-gnu/libawvp6soft.so",
+      "source_size": 59152,
+      "source_sha256": "bc86eb76c6f4a23e08af46b18ca8c04ce336539133722f8ac966ba1c30f585f7",
+      "elf": "aarch64"
+    },
+    {
+      "path": "rootfs/usr/lib/libawvp8.so",
+      "type": "file",
+      "mode": "0755",
+      "size": 53896,
+      "sha256": "fd9bfce1d37fe33a91eebbf5006945174e8f7bbb5d354e88d922c5c584ee3e20",
+      "source": "usr/lib/aarch64-linux-gnu/libawvp8.so",
+      "source_size": 53896,
+      "source_sha256": "fd9bfce1d37fe33a91eebbf5006945174e8f7bbb5d354e88d922c5c584ee3e20",
+      "elf": "aarch64"
+    },
+    {
+      "path": "rootfs/usr/lib/libawvp9HwAL.so",
+      "type": "file",
+      "mode": "0755",
+      "size": 136984,
+      "sha256": "59432ffc48ea834c292fadd16f7c0dee2fd632d5af909c9ce04e4b5f0e4178f0",
+      "source": "usr/lib/aarch64-linux-gnu/libawvp9HwAL.so",
+      "source_size": 136984,
+      "source_sha256": "59432ffc48ea834c292fadd16f7c0dee2fd632d5af909c9ce04e4b5f0e4178f0",
+      "elf": "aarch64"
+    },
+    {
+      "path": "rootfs/usr/lib/libcdc_base.so",
+      "type": "file",
+      "mode": "0755",
+      "size": 127792,
+      "sha256": "2d1c8b9a0be3c75445290f749e877c9baeb54657d9d8acad92216baae51f507f",
+      "source": "usr/lib/aarch64-linux-gnu/libcdc_base.so",
+      "source_size": 127792,
+      "source_sha256": "2d1c8b9a0be3c75445290f749e877c9baeb54657d9d8acad92216baae51f507f",
+      "elf": "aarch64"
+    },
+    {
+      "path": "rootfs/usr/lib/libfbm.so",
+      "type": "file",
+      "mode": "0755",
+      "size": 77600,
+      "sha256": "711db0ea30a1a04a43fb95cc6f91cc4a301bb074d03a5270c52b8669ed5e29a7",
+      "source": "usr/lib/aarch64-linux-gnu/libfbm.so",
+      "source_size": 77600,
+      "source_sha256": "711db0ea30a1a04a43fb95cc6f91cc4a301bb074d03a5270c52b8669ed5e29a7",
+      "elf": "aarch64"
+    },
+    {
+      "path": "rootfs/usr/lib/libsbm.so",
+      "type": "file",
+      "mode": "0755",
+      "size": 171224,
+      "sha256": "0bba9af82a6ed76a06ee5c5894ebf75bef6c42aeea0a9026035331aa6f808151",
+      "source": "usr/lib/aarch64-linux-gnu/libsbm.so",
+      "source_size": 171224,
+      "source_sha256": "0bba9af82a6ed76a06ee5c5894ebf75bef6c42aeea0a9026035331aa6f808151",
+      "elf": "aarch64"
+    },
+    {
+      "path": "rootfs/usr/lib/libscaledown.so",
+      "type": "file",
+      "mode": "0755",
+      "size": 23040,
+      "sha256": "65ff549bfc6541da9abddf87030c0763ae1197abf98fba7882fc38e967a699ef",
+      "source": "usr/lib/aarch64-linux-gnu/libscaledown.so",
+      "source_size": 23040,
+      "source_sha256": "65ff549bfc6541da9abddf87030c0763ae1197abf98fba7882fc38e967a699ef",
+      "elf": "aarch64"
+    },
+    {
+      "path": "rootfs/usr/lib/libvdecVcs.so",
+      "type": "file",
+      "mode": "0755",
+      "size": 42608,
+      "sha256": "4e239fc13922fc450b4b70a88ddce131117208d261cf0dbbd16282380a8e6a1f",
+      "source": "usr/lib/aarch64-linux-gnu/libvdecVcs.so",
+      "source_size": 42608,
+      "source_sha256": "4e239fc13922fc450b4b70a88ddce131117208d261cf0dbbd16282380a8e6a1f",
+      "elf": "aarch64"
+    },
+    {
+      "path": "rootfs/usr/lib/libvdecoder.so",
+      "type": "file",
+      "mode": "0755",
+      "size": 135400,
+      "sha256": "ec47b638c4f3880689d2b148579a32548edcd371d9ff8ff4dcbee82ca9473f9e",
+      "source": "usr/lib/aarch64-linux-gnu/libvdecoder.so",
+      "source_size": 135400,
+      "source_sha256": "ec47b638c4f3880689d2b148579a32548edcd371d9ff8ff4dcbee82ca9473f9e",
+      "elf": "aarch64"
+    },
+    {
+      "path": "rootfs/usr/lib/libvenc_base.so",
+      "type": "file",
+      "mode": "0755",
+      "size": 54968,
+      "sha256": "5282b1cd4f69014bb11b3dba9e13daa734de2407c39f4dec3566b7af534b599d",
+      "source": "usr/lib/aarch64-linux-gnu/libvenc_base.so",
+      "source_size": 54968,
+      "source_sha256": "5282b1cd4f69014bb11b3dba9e13daa734de2407c39f4dec3566b7af534b599d",
+      "elf": "aarch64"
+    },
+    {
+      "path": "rootfs/usr/lib/libvenc_codec.so",
+      "type": "file",
+      "mode": "0755",
+      "size": 507848,
+      "sha256": "9b22f6db1f55b64562ce1c00a33a52cf4e8829269abe61cc632a5d3e8d365a46",
+      "source": "usr/lib/aarch64-linux-gnu/libvenc_codec.so",
+      "source_size": 507848,
+      "source_sha256": "9b22f6db1f55b64562ce1c00a33a52cf4e8829269abe61cc632a5d3e8d365a46",
+      "elf": "aarch64"
+    },
+    {
+      "path": "rootfs/usr/lib/libvencoder.so",
+      "type": "file",
+      "mode": "0755",
+      "size": 77096,
+      "sha256": "0a251db4871b4cacd03776ae760eea5722b46a8091a09f18f83e45a2d7355ccf",
+      "source": "usr/lib/aarch64-linux-gnu/libvencoder.so",
+      "source_size": 77096,
+      "source_sha256": "0a251db4871b4cacd03776ae760eea5722b46a8091a09f18f83e45a2d7355ccf",
+      "elf": "aarch64"
+    },
+    {
+      "path": "rootfs/usr/lib/libvideoengine.so",
+      "type": "file",
+      "mode": "0755",
+      "size": 42480,
+      "sha256": "abfea1fa75f6a3ca5413d16eb69fcb87692f3e3b6552d83a222a998e909cef82",
+      "source": "usr/lib/aarch64-linux-gnu/libvideoengine.so",
+      "source_size": 42480,
+      "source_sha256": "abfea1fa75f6a3ca5413d16eb69fcb87692f3e3b6552d83a222a998e909cef82",
+      "elf": "aarch64"
+    },
+    {
+      "path": "staging/usr/include/cedarc/cdc_config.h",
+      "type": "file",
+      "mode": "0755",
+      "size": 2403,
+      "sha256": "8b89c638493ed6296b3bdefef6fcb8f23f67be2c91e001c4dcbbf0ab483042c1",
+      "source": "usr/include/cdc_config.h",
+      "source_size": 2403,
+      "source_sha256": "8b89c638493ed6296b3bdefef6fcb8f23f67be2c91e001c4dcbbf0ab483042c1"
+    },
+    {
+      "path": "staging/usr/include/cedarc/memoryAdapter.h",
+      "type": "file",
+      "mode": "0755",
+      "size": 574,
+      "sha256": "0f2e86fe5b502c49a69b1bec8d9c9c2bd5b52cc9459d2c5b8e79c71bc5e3a2b0",
+      "source": "usr/include/memoryAdapter.h",
+      "source_size": 574,
+      "source_sha256": "0f2e86fe5b502c49a69b1bec8d9c9c2bd5b52cc9459d2c5b8e79c71bc5e3a2b0"
+    },
+    {
+      "path": "staging/usr/include/cedarc/sc_interface.h",
+      "type": "file",
+      "mode": "0755",
+      "size": 5719,
+      "sha256": "dd701416488520a7ffa95eef904485af059ff45f31efdd8979ba0b127e707c53",
+      "source": "usr/include/sc_interface.h",
+      "source_size": 5719,
+      "source_sha256": "dd701416488520a7ffa95eef904485af059ff45f31efdd8979ba0b127e707c53"
+    },
+    {
+      "path": "staging/usr/include/cedarc/sdecoder.h",
+      "type": "file",
+      "mode": "0755",
+      "size": 6718,
+      "sha256": "3184e6308fc22fc219ca08a2f609bf0b7ea4d9d95db1b74400a42435b04dc7d1",
+      "source": "usr/include/sdecoder.h",
+      "source_size": 6718,
+      "source_sha256": "3184e6308fc22fc219ca08a2f609bf0b7ea4d9d95db1b74400a42435b04dc7d1"
+    },
+    {
+      "path": "staging/usr/include/cedarc/typedef.h",
+      "type": "file",
+      "mode": "0755",
+      "size": 733,
+      "sha256": "425fd6f6caa9d7fa4830e167e33f7393c07ad2f3071330dfe9c109a636326c89",
+      "source": "usr/include/typedef.h",
+      "source_size": 733,
+      "source_sha256": "425fd6f6caa9d7fa4830e167e33f7393c07ad2f3071330dfe9c109a636326c89"
+    },
+    {
+      "path": "staging/usr/include/cedarc/vbasetype.h",
+      "type": "file",
+      "mode": "0755",
+      "size": 8639,
+      "sha256": "db04a1cc726a199a15d93e96630144170abb144f390e3421db4631b55fa401ca",
+      "source": "usr/include/vbasetype.h",
+      "source_size": 8639,
+      "source_sha256": "db04a1cc726a199a15d93e96630144170abb144f390e3421db4631b55fa401ca"
+    },
+    {
+      "path": "staging/usr/include/cedarc/vdecoder.h",
+      "type": "file",
+      "mode": "0755",
+      "size": 12514,
+      "sha256": "834e35c138384c23cbef923f1c03ee69c27606fcc6aa9b02b570bd73d3bc91eb",
+      "source": "usr/include/vdecoder.h",
+      "source_size": 12514,
+      "source_sha256": "834e35c138384c23cbef923f1c03ee69c27606fcc6aa9b02b570bd73d3bc91eb"
+    },
+    {
+      "path": "staging/usr/include/cedarc/veAdapter.h",
+      "type": "file",
+      "mode": "0755",
+      "size": 412,
+      "sha256": "cb137949c757d2fd5496a3bd42d6f30ae335a4516a9dff12c7705a05254ee0a6",
+      "source": "usr/include/veAdapter.h",
+      "source_size": 412,
+      "source_sha256": "cb137949c757d2fd5496a3bd42d6f30ae335a4516a9dff12c7705a05254ee0a6"
+    },
+    {
+      "path": "staging/usr/include/cedarc/veInterface.h",
+      "type": "file",
+      "mode": "0755",
+      "size": 9332,
+      "sha256": "1a86acfb83ec923b8ac3dc5fec7e54e472de86243022ab807dd6d06d12b16581",
+      "source": "usr/include/veInterface.h",
+      "source_size": 9332,
+      "source_sha256": "1a86acfb83ec923b8ac3dc5fec7e54e472de86243022ab807dd6d06d12b16581"
+    },
+    {
+      "path": "staging/usr/include/cedarc/vencoder.h",
+      "type": "file",
+      "mode": "0755",
+      "size": 61965,
+      "sha256": "ff8bf20307a08016342d920cf46d80991df17857216ce6744601fd77ac871373",
+      "source": "usr/include/vencoder.h",
+      "source_size": 61965,
+      "source_sha256": "ff8bf20307a08016342d920cf46d80991df17857216ce6744601fd77ac871373"
+    },
+    {
+      "path": "staging/usr/include/cedarc/vencoder_platform_v1.h",
+      "type": "file",
+      "mode": "0755",
+      "size": 1478,
+      "sha256": "0e77896fc87cf8335b6ff20d144a0227be7ef6c0c097e065d7aff44a4b829f9b",
+      "source": "usr/include/vencoder_platform_v1.h",
+      "source_size": 1478,
+      "source_sha256": "0e77896fc87cf8335b6ff20d144a0227be7ef6c0c097e065d7aff44a4b829f9b"
+    },
+    {
+      "path": "staging/usr/include/cedarc/vencoder_platform_v2.h",
+      "type": "file",
+      "mode": "0755",
+      "size": 6536,
+      "sha256": "5c1100afd2830406c4d28d0088bdc7cea77749a30210337169d95e9295332463",
+      "source": "usr/include/vencoder_platform_v2.h",
+      "source_size": 6536,
+      "source_sha256": "5c1100afd2830406c4d28d0088bdc7cea77749a30210337169d95e9295332463"
+    }
+  ]
+}

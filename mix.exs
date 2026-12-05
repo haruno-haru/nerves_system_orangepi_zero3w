@@ -42,6 +42,9 @@ defmodule NervesSystemOrangepiZero3w.MixProject do
       ],
       checksum: [
         ".local-vendor-assets",
+        ".local-powervr-assets",
+        ".local-cedar-assets",
+        "board",
         "boot",
         "linux",
         "package",
