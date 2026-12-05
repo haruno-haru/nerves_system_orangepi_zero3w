@@ -28,7 +28,9 @@ The API is Allwinner Cedar, with `/dev/cedar_dev`, DMA heaps and optional SoC/VE
 interfaces. This package does not add a V4L2 codec implementation or select a
 GStreamer/FFmpeg vendor codec backend. Match it with the source-built Cedar kernel
 module. See [native media validation](../../examples/bringup/native/MEDIA.md) for
-separate decode and encode checks. Successful file creation alone is insufficient:
+separate decode and encode checks. Qualification uses the owned synchronous
+decoder harness because the vendor decoder demo drops output and swaps chroma
+planes. Successful file creation alone is insufficient:
 the encoder demo can return zero even when device initialization fails.
 
 The archive has no license or redistribution grant, and its headers say all
