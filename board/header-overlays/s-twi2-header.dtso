@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/dts-v1/;
+/plugin/;
+
+/ {
+    compatible = "xunlong,orangepi-zero3w";
+};
+
+&s_twi2 {
+    status = "okay";
+};
+
+&s_twi2_pins_default {
+    pins = "PL4", "PL5";
+};
+
+&s_twi2_pins_sleep {
+    pins = "PL4", "PL5";
+};

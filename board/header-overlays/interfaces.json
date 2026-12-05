@@ -1,0 +1,215 @@
+{
+  "compatible": "xunlong,orangepi-zero3w",
+  "interfaces": {
+    "i2c0": {
+      "controller": "twi0",
+      "pins": [
+        "PB2",
+        "PB3"
+      ],
+      "function": "twi0",
+      "header_pins": [
+        5,
+        3
+      ],
+      "description": "Header I2C0: SCL 5, SDA 3"
+    },
+    "i2c1": {
+      "controller": "twi1",
+      "pins": [
+        "PB7",
+        "PB8"
+      ],
+      "function": "twi1",
+      "header_pins": [
+        40,
+        38
+      ],
+      "description": "Header I2C1: SCL 40, SDA 38"
+    },
+    "i2c2": {
+      "controller": "twi2",
+      "pins": [
+        "PE1",
+        "PE2"
+      ],
+      "function": "twi2",
+      "header_pins": [
+        23,
+        19
+      ],
+      "description": "Header I2C2: SCL 23, SDA 19"
+    },
+    "i2c3": {
+      "controller": "twi3",
+      "pins": [
+        "PE3",
+        "PE4"
+      ],
+      "function": "twi3",
+      "header_pins": [
+        21,
+        26
+      ],
+      "description": "Header I2C3: SCL 21, SDA 26"
+    },
+    "s-twi2-header": {
+      "controller": "s_twi2",
+      "pins": [
+        "PL4",
+        "PL5"
+      ],
+      "function": "s_twi2",
+      "header_pins": [
+        28,
+        27
+      ],
+      "description": "Move S-TWI2 from PL10/PL11 to header SCL 28, SDA 27",
+      "remap": {
+        "s_twi2_pins_default": [
+          "PL4",
+          "PL5"
+        ],
+        "s_twi2_pins_sleep": [
+          "PL4",
+          "PL5"
+        ]
+      }
+    },
+    "uart2": {
+      "controller": "uart2",
+      "pins": [
+        "PB0",
+        "PB1"
+      ],
+      "function": "uart2",
+      "header_pins": [
+        11,
+        13
+      ],
+      "description": "Header UART2: TX 11, RX 13"
+    },
+    "uart6": {
+      "controller": "uart6",
+      "pins": [
+        "PE0",
+        "PE1"
+      ],
+      "function": "uart6",
+      "header_pins": [
+        24,
+        23
+      ],
+      "description": "Header UART6: TX 24, RX 23"
+    },
+    "uart7": {
+      "controller": "uart7",
+      "pins": [
+        "PL2",
+        "PL3"
+      ],
+      "function": "s_uart0",
+      "header_pins": [
+        16,
+        18
+      ],
+      "description": "Header UART7: TX 16, RX 18"
+    },
+    "spi3": {
+      "controller": "spi3",
+      "pins": [
+        "PE1",
+        "PE2",
+        "PE3",
+        "PE4",
+        "PE0"
+      ],
+      "function": "spi3",
+      "header_pins": [
+        23,
+        19,
+        21,
+        26,
+        24
+      ],
+      "description": "SPI3: CLK 23, MOSI 19, MISO 21, CS1 26, CS0 24"
+    },
+    "pwm0_0": {
+      "controller": "pwm0_0",
+      "pins": [
+        "PB4"
+      ],
+      "function": "pwm0_0",
+      "header_pins": [
+        7
+      ],
+      "description": "PWM0 channel 0 on header pin 7"
+    },
+    "pwm0_1": {
+      "controller": "pwm0_1",
+      "pins": [
+        "PD1"
+      ],
+      "function": "pwm0_1",
+      "header_pins": [
+        32
+      ],
+      "description": "PWM0 channel 1 on header pin 32"
+    },
+    "pwm0_2": {
+      "controller": "pwm0_2",
+      "pins": [
+        "PD2"
+      ],
+      "function": "pwm0_2",
+      "header_pins": [
+        36
+      ],
+      "description": "PWM0 channel 2 on header pin 36"
+    },
+    "pwm0_3": {
+      "controller": "pwm0_3",
+      "pins": [
+        "PD3"
+      ],
+      "function": "pwm0_3",
+      "header_pins": [
+        33
+      ],
+      "description": "PWM0 channel 3 on header pin 33"
+    },
+    "pwm0_4": {
+      "controller": "pwm0_4",
+      "pins": [
+        "PD4"
+      ],
+      "function": "pwm0_4",
+      "header_pins": [
+        37
+      ],
+      "description": "PWM0 channel 4 on header pin 37"
+    },
+    "pwm0_8": {
+      "controller": "pwm0_8",
+      "pins": [
+        "PB6"
+      ],
+      "function": "pwm0_8",
+      "header_pins": [
+        35
+      ],
+      "description": "PWM0 channel 8 on header pin 35"
+    },
+    "pwm0_9": {
+      "controller": "pwm0_9",
+      "pins": [
+        "PB7"
+      ],
+      "function": "pwm0_9",
+      "header_pins": [
+        40
+      ],
+      "description": "PWM0 channel 9 on header pin 40"
+    }
+  }
+}
