@@ -35,7 +35,8 @@ class CryptoDiagnosticTest(unittest.TestCase):
                               text=True, timeout=35)
 
     def test_known_answers_through_real_software_providers(self):
-        for suite in ('cbc128', 'cbc256', 'ctr128', 'ctr256', 'sha256',
+        for suite in ('cbc128', 'cbc256', 'ctr128', 'ctr256',
+                      'ctr128-contract', 'ctr256-contract', 'sha256',
                       'sha256-abc', 'sha256-blocks', 'sha256-empty'):
             algorithm = 'sha256' if suite.startswith('sha256') else suite[:3] + '(aes)'
             with self.subTest(suite=suite):

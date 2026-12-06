@@ -92,7 +92,8 @@ static void receive_exact(int fd, const uint8_t *expected, size_t size)
 }
 
 static void cipher(int tfm, uint32_t direction, const uint8_t *iv,
-                   const uint8_t *input, const uint8_t *expected, size_t size)
+                   const uint8_t *input, const uint8_t *expected, size_t size,
+                   size_t first_read)
 {
     union {
         struct cmsghdr alignment;
@@ -120,7 +121,13 @@ static void cipher(int tfm, uint32_t direction, const uint8_t *iv,
     if (sent < 0)
         fail("send cipher input");
     require((size_t)sent == size, "Short cipher input");
-    receive_exact(fd, expected, size);
+    if (first_read) {
+        require(first_read < size, "Invalid split read");
+        receive_exact(fd, expected, first_read);
+        receive_exact(fd, expected + first_read, size - first_read);
+    } else {
+        receive_exact(fd, expected, size);
+    }
     close(fd);
 }
 
@@ -162,7 +169,7 @@ static void hash_case(int tfm, const uint8_t *input, size_t size, const char *di
 int main(int argc, char **argv)
 {
     if (argc != 3) {
-        fprintf(stderr, "Usage: %s EXACT_DRIVER {cbc128|cbc256|ctr128|ctr256|sha256[-abc|-blocks|-empty]}\n", argv[0]);
+        fprintf(stderr, "Usage: %s EXACT_DRIVER {cbc128|cbc256|ctr128[-contract]|ctr256[-contract]|sha256[-abc|-blocks|-empty]}\n", argv[0]);
         return 2;
     }
     alarm(30);
@@ -190,7 +197,11 @@ int main(int argc, char **argv)
     }
     for (size_t i = 0; i < sizeof(vectors) / sizeof(vectors[0]); ++i) {
         const struct vector *v = &vectors[i];
-        if (strcmp(argv[2], v->name) != 0)
+        int contract = strncmp(v->name, "ctr", 3) == 0 &&
+                       strlen(argv[2]) == strlen(v->name) + strlen("-contract") &&
+                       strncmp(argv[2], v->name, strlen(v->name)) == 0 &&
+                       strcmp(argv[2] + strlen(v->name), "-contract") == 0;
+        if (strcmp(argv[2], v->name) != 0 && !contract)
             continue;
         uint8_t key[32], iv[16], plain[64], encrypted[64];
         size_t key_size = unhex(v->key, key, sizeof(key));
@@ -200,10 +211,28 @@ int main(int argc, char **argv)
                       "30c81c46a35ce411e5fbc1191a0a52eff69f2445df4f9b17ad2b417be66c3710",
                       plain, sizeof(plain)) == sizeof(plain), "Invalid plaintext");
         int tfm = transform("skcipher", argv[1], key, key_size);
-        cipher(tfm, ALG_OP_ENCRYPT, iv, plain, encrypted, sizeof(plain));
-        cipher(tfm, ALG_OP_DECRYPT, iv, encrypted, plain, sizeof(plain));
+        cipher(tfm, ALG_OP_ENCRYPT, iv, plain, encrypted, sizeof(plain), 0);
+        cipher(tfm, ALG_OP_DECRYPT, iv, encrypted, plain, sizeof(plain), 0);
+        if (contract) {
+            const size_t lengths[] = {0, 1, 15, 17, 31, 33, 63};
+            for (size_t j = 0; j < sizeof(lengths) / sizeof(lengths[0]); ++j) {
+                cipher(tfm, ALG_OP_ENCRYPT, iv, plain, encrypted, lengths[j], 0);
+                cipher(tfm, ALG_OP_DECRYPT, iv, encrypted, plain, lengths[j], 0);
+            }
+            uint8_t next_iv[16];
+            memcpy(next_iv, iv, sizeof(next_iv));
+            for (size_t j = sizeof(next_iv); j > 0; --j)
+                if (++next_iv[j - 1] != 0)
+                    break;
+            cipher(tfm, ALG_OP_ENCRYPT, next_iv, plain + 16, encrypted + 16, 48, 0);
+            cipher(tfm, ALG_OP_DECRYPT, next_iv, encrypted + 16, plain + 16, 48, 0);
+            cipher(tfm, ALG_OP_ENCRYPT, iv, plain, encrypted, sizeof(plain), 16);
+            cipher(tfm, ALG_OP_DECRYPT, iv, encrypted, plain, sizeof(plain), 16);
+        }
         close(tfm);
-        printf("PASS %s: 64-byte independent encryption and decryption answers\n", v->name);
+        printf("PASS %s: %s\n", argv[2], contract ?
+               "reused transform, partial lengths, fresh IV and split-read answers" :
+               "64-byte independent encryption and decryption answers");
         return 0;
     }
     fprintf(stderr, "Unknown suite\n");

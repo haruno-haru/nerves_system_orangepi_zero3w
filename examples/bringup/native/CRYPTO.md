@@ -25,10 +25,19 @@ ce-afalg-kat ss-cbc-aes cbc128
 ce-afalg-kat ss-cbc-aes cbc256
 ce-afalg-kat ss-ctr-aes ctr128
 ce-afalg-kat ss-ctr-aes ctr256
+ce-afalg-kat ss-ctr-aes ctr128-contract
+ce-afalg-kat ss-ctr-aes ctr256-contract
 ce-afalg-kat ss-sha256 sha256-abc
 ce-afalg-kat ss-sha256 sha256-blocks
 ce-afalg-kat ss-sha256 sha256-empty
 ```
+
+The CTR contract suites reuse one transform across independent encryption and
+decryption requests, exercise lengths 0, 1, 15, 17, 31, 33 and 63, and change the
+IV to the next counter value using the remaining NIST reference blocks. A
+64-byte operation read as 16 plus 48 bytes checks counter continuation between
+AF_ALG reads. Each operation checks output guards as well as expected bytes.
+Zero-length operations check the socket contract and do not prove hardware use.
 
 Hardware acceptance additionally requires the expected provider/module records
 in `/proc/crypto`, CE interrupt activity for each invocation and healthy device
