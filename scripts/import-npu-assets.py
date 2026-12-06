@@ -76,7 +76,9 @@ def symbols(output):
     return imports, exports
 
 
-def verify_dependencies(destination, sysroot, readelf, elf_assets=ELF_ASSETS):
+def verify_dependencies(destination, sysroot, readelf, elf_assets=None):
+    if elf_assets is None:
+        elf_assets = ELF_ASSETS
     sysroot = sysroot.resolve(strict=True)
     local_lib = (destination / "usr/lib").resolve(strict=True)
     search = ((local_lib, local_lib), (sysroot / "lib", sysroot), (sysroot / "usr/lib", sysroot))
