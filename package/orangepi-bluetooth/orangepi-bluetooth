@@ -22,7 +22,7 @@ for firmware in fw_adid_8800d80_u02.bin fw_patch_8800d80_u02.bin \
     fw_patch_table_8800d80_u02.bin fw_patch_8800d80_u02_ext0.bin; do
     [ -r "/lib/firmware/aic8800d80/$firmware" ] || fail "missing $firmware"
 done
-for tool in hciattach modprobe flock readlink; do
+for tool in hciattach btmgmt hciconfig timeout modprobe flock readlink awk; do
     command -v "$tool" >/dev/null || fail "missing $tool"
 done
 
@@ -56,11 +56,81 @@ for entry in /sys/class/bluetooth/hci*; do
 done
 
 child=
+child_birth=
+child_launching=0
+shutdown_requested=0
 wake_held=0
+
+child_owned() {
+    [ -n "$child" ] || return 1
+    current_birth=$(awk -v owner="$$" '$4 == owner { print $22 }' \
+        "/proc/$child/stat" 2>/dev/null) || return 1
+    [ -n "$current_birth" ] || return 1
+    [ -n "$child_birth" ] || child_birth=$current_birth
+    [ "$current_birth" = "$child_birth" ]
+}
+
+child_attached() {
+    child_owned || return 1
+    [ "$(awk '{ print $2 }' "/proc/$child/stat" 2>/dev/null)" = '(hciattach)' ]
+}
+
+power_off_owned() {
+    controller=
+    for entry in /sys/class/bluetooth/hci*; do
+        [ -e "$entry" ] || continue
+        case "$(readlink -f "$entry")" in
+            */ttyS1/*)
+                [ -z "$controller" ] || return 1
+                controller=${entry##*/hci}
+                ;;
+        esac
+    done
+    case "$controller" in ''|*[!0-9]*) return 1 ;; esac
+    child_attached || return 1
+    if response=$(timeout -s TERM -k 1 5 btmgmt --index "$controller" power off 2>&1); then
+        case "$response" in
+            "hci$controller Set Powered complete, settings: "*)
+                settings=${response#*settings: }
+                case " $settings " in
+                    *" powered "*) ;;
+                    *)
+                        echo "orangepi-bluetooth: management reports hci$controller powered off; waiting for controller close"
+                        child_attached || return 1
+                        case "$(readlink -f "/sys/class/bluetooth/hci$controller")" in
+                            */ttyS1/*) ;;
+                            *) return 1 ;;
+                        esac
+                        # HCIDEVDOWN serializes with the kernel's pending reset/close.
+                        if close_response=$(timeout -s TERM -k 1 5 hciconfig "hci$controller" down 2>&1) &&
+                            child_attached; then
+                            echo "orangepi-bluetooth: hci$controller controller close completed before UART detach"
+                            return 0
+                        fi
+                        echo "orangepi-bluetooth: hci$controller controller close was not confirmed: $close_response" >&2
+                        return 1
+                        ;;
+                esac
+                ;;
+        esac
+    fi
+    echo "orangepi-bluetooth: hci$controller power-off was not confirmed: $response" >&2
+    return 1
+}
+
 cleanup() {
-    trap - EXIT HUP INT TERM
+    trap - EXIT
+    trap '' HUP INT TERM
+    if [ -z "$child" ] && [ "$child_launching" = 1 ]; then
+        child=${!:-}
+    fi
     if [ -n "$child" ]; then
-        kill -TERM "$child" 2>/dev/null || :
+        if [ "$shutdown_requested" = 1 ] && child_attached; then
+            power_off_owned || echo "orangepi-bluetooth: continuing UART cleanup without confirmed power-off" >&2
+        fi
+        if child_owned; then
+            kill -TERM "$child" 2>/dev/null || :
+        fi
         wait "$child" 2>/dev/null || :
     fi
     if [ "$wake_held" = 1 ]; then
@@ -68,9 +138,9 @@ cleanup() {
     fi
 }
 trap cleanup EXIT
-trap 'exit 129' HUP
-trap 'exit 130' INT
-trap 'exit 143' TERM
+trap 'shutdown_requested=1; exit 129' HUP
+trap 'shutdown_requested=1; exit 130' INT
+trap 'shutdown_requested=1; exit 143' TERM
 
 modprobe hci_uart
 modprobe aic8800_btlpm
@@ -79,12 +149,15 @@ if [ "$soft" = 1 ]; then
     printf '0\n' > "$radio/soft"
 fi
 [ "$(cat "$radio/soft")" = 0 ] || fail "Bluetooth remains software blocked"
-printf '1\n' > /proc/bluetooth/sleep/btwrite
 wake_held=1
-echo "orangepi-bluetooth: attaching ttyS1; terminate this process to detach"
+printf '1\n' > /proc/bluetooth/sleep/btwrite
+echo "orangepi-bluetooth: attaching ttyS1; send TERM to this helper and allow 15 seconds to detach"
 echo "orangepi-bluetooth: cleanup releases BT_WAKE; Bluetooth stays unblocked and modules stay loaded"
+child_launching=1
 hciattach -n -s 1500000 /dev/ttyS1 any 1500000 flow nosleep &
 child=$!
+child_owned || :
+child_launching=0
 status=0
 wait "$child" || status=$?
 child=
