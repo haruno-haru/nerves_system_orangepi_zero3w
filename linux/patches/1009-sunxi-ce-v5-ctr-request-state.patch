@@ -1,0 +1,297 @@
+From: haruno-haru <haru@haruno.moe>
+Subject: [PATCH] crypto: sunxi-ce: honor v5 CTR request state and padded DMA ownership
+
+Reload the caller counter for every CTR request and return the next counter
+only after successful completion, before releasing the shared device lock.
+Zero-length CTR requests leave the counter untouched and do not submit DMA.
+Bound CTR descriptors and padding to cryptlen even when the caller supplies
+a longer final scatterlist entry. Do not truncate caller scatterlists.
+Propagate padding allocation failures before hardware submission.
+Advertise byte-sized CTR blocks with AES-sized chunks only for the audited
+v5 backend; other generations retain their existing registration values.
+
+Unmap both padded and original scatterlists before copying or freeing a
+padded tail. The old order freed the padding and cleared its flag before
+unmap, skipping DMA synchronization entirely. Preserve timeout errors and
+avoid publishing a next counter after unsuccessful v5 cipher completion.
+
+--- a/bsp/drivers/ce/sunxi_ce.c
++++ b/bsp/drivers/ce/sunxi_ce.c
+@@ -756,7 +756,7 @@
+ #define DES3_MIN_KEY_SIZE	DES3_EDE_KEY_SIZE
+ #define DES3_MAX_KEY_SIZE	DES3_EDE_KEY_SIZE
+ 
+-#define DECLARE_SS_AES_ALG(utype, ltype, lmode, block_size, iv_size) \
++#define DECLARE_SS_AES_CHUNKED_ALG(utype, ltype, lmode, block_size, iv_size, chunk_size) \
+ { \
+ 	.type = ALG_TYPE_CIPHER, \
+ 	.alg.skcipher = { \
+@@ -771,8 +771,12 @@
+ 		.min_keysize = utype##_MIN_KEY_SIZE, \
+ 		.max_keysize = utype##_MAX_KEY_SIZE, \
+ 		.ivsize	     = iv_size, \
++		.chunksize   = chunk_size, \
+ 	} \
+ }
++
++#define DECLARE_SS_AES_ALG(utype, ltype, lmode, block_size, iv_size) \
++	DECLARE_SS_AES_CHUNKED_ALG(utype, ltype, lmode, block_size, iv_size, 0)
+ 
+ #ifdef SS_XTS_MODE_ENABLE
+ #ifdef SS_AES_MODE_XTS
+@@ -851,7 +855,11 @@
+ static struct sunxi_crypto_tmp sunxi_ss_algs[] = {
+ 	DECLARE_SS_AES_ALG(AES, aes, ecb, AES_BLOCK_SIZE, 0),
+ 	DECLARE_SS_AES_ALG(AES, aes, cbc, AES_BLOCK_SIZE, AES_MIN_KEY_SIZE),
++#ifdef SS_SUPPORT_CE_V5
++	DECLARE_SS_AES_CHUNKED_ALG(AES, aes, ctr, 1, AES_MIN_KEY_SIZE, AES_BLOCK_SIZE),
++#else
+ 	DECLARE_SS_AES_ALG(AES, aes, ctr, AES_BLOCK_SIZE, AES_MIN_KEY_SIZE),
++#endif
+ 	DECLARE_SS_AES_ALG(AES, aes, cts, AES_BLOCK_SIZE, AES_MIN_KEY_SIZE),
+ #ifdef SS_XTS_MODE_ENABLE
+ #ifdef SS_AES_MODE_XTS
+--- a/bsp/drivers/ce/v5/sunxi_ce_proc.c
++++ b/bsp/drivers/ce/v5/sunxi_ce_proc.c
+@@ -243,15 +243,22 @@
+ 	return 0;
+ }
+ 
+-static int ss_sg_config(ce_scatter_t *scatter, ss_dma_info_t *info,
+-						int type, int mode, int tail, int hash_type, u32 flags)
++static int ss_sg_config_len(ce_scatter_t *scatter, ss_dma_info_t *info,
++						int type, int mode, int tail, int hash_type, u32 flags, unsigned int limit)
+ {
+ 	int cnt = 0;
+ 	int last_sg_len = 0;
+ 	struct scatterlist *cur = info->sg;
+ 	phys_addr_t addr_phy;
+-
+-	while (cur != NULL) {
++	unsigned int remaining = limit;
++
++	while (cur != NULL && (!limit || remaining)) {
++		unsigned int length = sg_dma_len(cur);
++
++		if (limit) {
++			length = min(length, remaining);
++			remaining -= length;
++		}
+ 		if (cnt >= CE_SCATTERS_PER_TASK) {
+ 			WARN(1, "Too many scatter: %d\n", cnt);
+ 			return -EINVAL;
+@@ -260,18 +267,21 @@
+ 		addr_phy = sg_dma_address(cur);
+ 		if (flags == SRC_FLAG) {
+ 			ce_task_addr_set(0, addr_phy, scatter[cnt].src_addr);
+-			scatter[cnt].src_len = sg_dma_len(cur);
++			scatter[cnt].src_len = length;
+ 		} else {
+ 			ce_task_addr_set(0, addr_phy, scatter[cnt].dst_addr);
+-			scatter[cnt].dst_len = sg_dma_len(cur);
++			scatter[cnt].dst_len = length;
+ 		}
+ 		info->last_sg = cur;
+-		last_sg_len = sg_dma_len(cur);
++		last_sg_len = length;
+ 		SS_DBG("%d cur: 0x%px, scatter: addr 0x%llx, len %d\n",
+ 				cnt, cur, (u64)addr_phy, sg_dma_len(cur));
+ 		cnt++;
+ 		cur = sg_next(cur);
+ 	}
++
++	if (limit && remaining)
++		return -EINVAL;
+ 
+ 	info->nents = cnt;
+ 	if (tail == 0) {
+@@ -298,8 +308,9 @@
+ 	SS_DBG("AES(%d)-%d padding: 0x%px, tail = %d/%d, cnt = %d\n",
+ 		type, mode, info->padding, tail, last_sg_len, cnt);
+ 
+-	ss_copy_from_user(info->padding,
+-		info->last_sg, last_sg_len - ss_aes_align_size(0, mode) + tail);
++	if (!limit || flags == SRC_FLAG)
++		ss_copy_from_user(info->padding,
++			info->last_sg, last_sg_len - ss_aes_align_size(0, mode) + tail);
+ 
+ 	if (flags == SRC_FLAG) {
+ 		ce_task_addr_set(0, virt_to_phys(info->padding), scatter[cnt-1].src_addr);
+@@ -311,6 +322,12 @@
+ 
+ 	info->has_padding = 1;
+ 	return 0;
++}
++
++static int ss_sg_config(ce_scatter_t *scatter, ss_dma_info_t *info,
++	int type, int mode, int tail, int hash_type, u32 flags)
++{
++	return ss_sg_config_len(scatter, info, type, mode, tail, hash_type, flags, 0);
+ }
+ 
+ static void ss_aes_unpadding(ce_scatter_t *scatter,
+@@ -612,9 +629,16 @@
+ 	int ret = 0;
+ 	int src_len = len;
+ 	int align_size = 0;
++	bool ctr = CE_IS_AES_MODE(req_ctx->type, req_ctx->mode, CTR);
+ 	u32 flow = ctx->comm.flow;
+ 	phys_addr_t phy_addr = 0;
+ 	ce_task_desc_t *task = &ss_dev->flows[flow].task;
++
++	if (ctr && (sg_nents_for_len(req_ctx->dma_src.sg, len) < 0 ||
++		    sg_nents_for_len(req_ctx->dma_dst.sg, len) < 0))
++		return -EINVAL;
++	req_ctx->dma_src.has_padding = 0;
++	req_ctx->dma_dst.has_padding = 0;
+ 
+ 	ss_task_desc_init(task, flow);
+ 
+@@ -685,7 +709,8 @@
+ 	align_size = ss_aes_align_size(req_ctx->type, req_ctx->mode);
+ 
+ 	/* Prepare the src scatterlist */
+-	req_ctx->dma_src.nents = ss_sg_cnt(req_ctx->dma_src.sg, src_len);
++	req_ctx->dma_src.nents = ctr ? sg_nents_for_len(req_ctx->dma_src.sg, src_len) :
++		ss_sg_cnt(req_ctx->dma_src.sg, src_len);
+ 	if ((req_ctx->type == SS_METHOD_ECC)
+ 		|| ((req_ctx->type == SS_METHOD_RSA) &&
+ 			(req_ctx->mode == CE_RSA_OP_M_MUL)))
+@@ -693,17 +718,24 @@
+ 
+ 	dma_map_sg(&ss_dev->pdev->dev,
+ 		req_ctx->dma_src.sg, req_ctx->dma_src.nents, DMA_TO_DEVICE);
+-	ss_sg_config(task->ce_sg,	&req_ctx->dma_src,
+-		req_ctx->type, req_ctx->mode, src_len%align_size, 0, SRC_FLAG);
++	ret = ss_sg_config_len(task->ce_sg, &req_ctx->dma_src,
++		req_ctx->type, req_ctx->mode, src_len%align_size, 0, SRC_FLAG,
++		ctr ? src_len : 0);
++	if (ret < 0)
++		goto unmap_src;
+ 	ss_aes_map_padding(task->ce_sg,
+ 		&req_ctx->dma_src, req_ctx->mode, DMA_TO_DEVICE, SRC_FLAG);
+ 
+ 	/* Prepare the dst scatterlist */
+-	req_ctx->dma_dst.nents = ss_sg_cnt(req_ctx->dma_dst.sg, len);
++	req_ctx->dma_dst.nents = ctr ? sg_nents_for_len(req_ctx->dma_dst.sg, len) :
++		ss_sg_cnt(req_ctx->dma_dst.sg, len);
+ 	dma_map_sg(&ss_dev->pdev->dev,
+ 		req_ctx->dma_dst.sg, req_ctx->dma_dst.nents, DMA_FROM_DEVICE);
+-	ss_sg_config(task->ce_sg,	&req_ctx->dma_dst,
+-		req_ctx->type, req_ctx->mode, len%align_size, 0, DST_FLAG);
++	ret = ss_sg_config_len(task->ce_sg, &req_ctx->dma_dst,
++		req_ctx->type, req_ctx->mode, len%align_size, 0, DST_FLAG,
++		ctr ? len : 0);
++	if (ret < 0)
++		goto unmap_dst;
+ 	ss_aes_map_padding(task->ce_sg,
+ 		&req_ctx->dma_dst, req_ctx->mode, DMA_FROM_DEVICE, DST_FLAG);
+ 
+@@ -753,21 +785,22 @@
+ 	dma_unmap_single(&ss_dev->pdev->dev, virt_to_phys(task),
+ 		sizeof(ce_task_desc_t), DMA_TO_DEVICE);
+ 
+-	/* Unpadding and unmap the dst sg. */
+-	ss_aes_unpadding(task->ce_sg,
+-		&req_ctx->dma_dst, req_ctx->mode, len % align_size, DST_FLAG);
++unmap_dst:
++	/* Return DMA ownership before copying or freeing either padded tail. */
+ 	ss_aes_unmap_padding(task->ce_sg,
+ 		&req_ctx->dma_dst, req_ctx->mode, DMA_FROM_DEVICE, DST_FLAG);
+ 	dma_unmap_sg(&ss_dev->pdev->dev,
+ 		req_ctx->dma_dst.sg, req_ctx->dma_dst.nents, DMA_FROM_DEVICE);
+-
+-	/* Unpadding and unmap the src sg. */
+-	ss_aes_unpadding(task->ce_sg,
+-		&req_ctx->dma_src, req_ctx->mode, src_len % align_size, SRC_FLAG);
++unmap_src:
++	ss_irq_disable(flow);
+ 	ss_aes_unmap_padding(task->ce_sg,
+ 		&req_ctx->dma_src, req_ctx->mode, DMA_TO_DEVICE, SRC_FLAG);
+ 	dma_unmap_sg(&ss_dev->pdev->dev,
+ 		req_ctx->dma_src.sg, req_ctx->dma_src.nents, DMA_TO_DEVICE);
++	ss_aes_unpadding(task->ce_sg,
++		&req_ctx->dma_dst, req_ctx->mode, len % align_size, DST_FLAG);
++	ss_aes_unpadding(task->ce_sg,
++		&req_ctx->dma_src, req_ctx->mode, src_len % align_size, SRC_FLAG);
+ 
+ 	if (ctx->iv_size > 0) {
+ 		dma_unmap_single(&ss_dev->pdev->dev, virt_to_phys(ctx->iv),
+@@ -775,22 +808,26 @@
+ 		dma_unmap_single(&ss_dev->pdev->dev, virt_to_phys(ctx->next_iv),
+ 			ctx->iv_size, DMA_FROM_DEVICE);
+ 	}
++
++	dma_unmap_single(&ss_dev->pdev->dev,
++		virt_to_phys(ctx->key), ctx->key_size, DMA_TO_DEVICE);
++
++	SS_DBG("After CE, TSR: 0x%08x, ERR: 0x%08x\n",
++		ss_reg_rd(CE_REG_TSR), ss_reg_rd(CE_REG_ERR));
++	if (ret < 0)
++		return ret;
++
++	if (ss_flow_err(flow)) {
++		SS_ERR("CE return error: %d\n", ss_flow_err(flow));
++		return -EINVAL;
++	}
++
+ 	/* Backup the next IV from ctr_descriptor, except CBC/CTS/XTS mode. */
+ 	if (CE_METHOD_IS_AES(req_ctx->type)
+ 		&& (req_ctx->mode != SS_AES_MODE_CBC)
+ 		&& (req_ctx->mode != SS_AES_MODE_CTS)
+ 		&& (req_ctx->mode != SS_AES_MODE_XTS))
+ 		memcpy(ctx->iv, ctx->next_iv, ctx->iv_size);
+-
+-	dma_unmap_single(&ss_dev->pdev->dev,
+-		virt_to_phys(ctx->key), ctx->key_size, DMA_TO_DEVICE);
+-
+-	SS_DBG("After CE, TSR: 0x%08x, ERR: 0x%08x\n",
+-		ss_reg_rd(CE_REG_TSR), ss_reg_rd(CE_REG_ERR));
+-	if (ss_flow_err(flow)) {
+-		SS_ERR("CE return error: %d\n", ss_flow_err(flow));
+-		return -EINVAL;
+-	}
+ 
+ 	return 0;
+ }
+@@ -1305,9 +1342,10 @@
+ 		(req_ctx->mode == SS_AES_MODE_ECB))
+ 		return;
+ 
+-	/* CBC/CTS/GCM need update the IV eachtime. */
++	/* CBC/CTR/CTS/GCM/XTS use the IV supplied with each request. */
+ 	if ((ctx->cnt == 0)
+ 		|| (CE_IS_AES_MODE(req_ctx->type, req_ctx->mode, CBC))
++		|| (CE_IS_AES_MODE(req_ctx->type, req_ctx->mode, CTR))
+ 		|| (CE_IS_AES_MODE(req_ctx->type, req_ctx->mode, CTS))
+ 		|| (CE_IS_AES_MODE(req_ctx->type, req_ctx->mode, GCM))
+ 		|| (CE_IS_AES_MODE(req_ctx->type, req_ctx->mode, XTS))) {
+@@ -1384,6 +1422,10 @@
+ 	ss_aes_req_ctx_t *req_ctx = NULL;
+ 
+ 	SS_ENTER();
++	req_ctx = skcipher_request_ctx(req);
++	if (!req->cryptlen && CE_IS_AES_MODE(req_ctx->type, req_ctx->mode, CTR))
++		return 0;
++
+ 	if (!req->src || !req->dst) {
+ 		SS_ERR("Invalid sg: src = 0x%px, dst = 0x%px\n", req->src, req->dst);
+ 		return -EINVAL;
+@@ -1392,7 +1434,6 @@
+ 	ss_dev_lock();
+ 
+ 	tfm = crypto_skcipher_reqtfm(req);
+-	req_ctx = skcipher_request_ctx(req);
+ 	ctx = crypto_skcipher_ctx(tfm);
+ 
+ 	ss_load_iv(ctx, req_ctx, req->iv, crypto_skcipher_ivsize(tfm));
+@@ -1407,6 +1448,9 @@
+ 	ret = ss_aes_start(ctx, req_ctx, req->cryptlen);
+ 	if (ret < 0)
+ 		SS_ERR("ss_aes_start fail(%d)\n", ret);
++
++	if (!ret && CE_IS_AES_MODE(req_ctx->type, req_ctx->mode, CTR))
++		memcpy(req->iv, ctx->iv, ctx->iv_size);
+ 
+ 	ss_dev_unlock();
+ 

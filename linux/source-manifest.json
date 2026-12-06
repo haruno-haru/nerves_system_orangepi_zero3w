@@ -143,6 +143,11 @@
       "name": "1008-sunxi-ce-balance-algorithm-registration.patch",
       "sha256": "cd7e6ebf8979c1696ff2bc7defc52e317f09904ea75581fec19c6aea0e08f8a9",
       "size": 4217
+    },
+    {
+      "name": "1009-sunxi-ce-v5-ctr-request-state.patch",
+      "sha256": "7b480672be5c7dd251cd438d05c5f3201ac0aea309c84c2b66a486ae6349d05b",
+      "size": 10428
     }
   ]
 }
