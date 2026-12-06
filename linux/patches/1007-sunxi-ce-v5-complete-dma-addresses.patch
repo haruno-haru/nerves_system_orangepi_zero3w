@@ -1,0 +1,97 @@
+From: haruno-haru <haru@haruno.moe>
+Subject: [PATCH] crypto: sunxi-ce: write complete v5 DMA addresses
+
+The v5 descriptors encode 40-bit byte addresses. Always replace all five
+bytes and both task pointer registers so high-to-low address transitions
+do not retain old upper bits. Limit the v5 DMA mask to the descriptor
+width and fail unsupported masks instead of falling back to 32-bit bounce
+mappings that this physical-address-based path does not handle.
+
+Other CE generations retain their existing DMA-mask behavior.
+
+--- a/bsp/drivers/ce/sunxi_ce.c
++++ b/bsp/drivers/ce/sunxi_ce.c
+@@ -1438,6 +1438,13 @@
+ 		SS_DBG("dma_mask not set\n");
+ 		pdev->dev.dma_mask = &pdev->dev.coherent_dma_mask;
+ 	}
++#ifdef SS_SUPPORT_CE_V5
++	err = dma_set_mask_and_coherent(&pdev->dev, DMA_BIT_MASK(40));
++	if (err) {
++		SS_ERR("40-bit DMA mask not supported\n");
++		goto err1;
++	}
++#else
+ 	err = dma_set_mask_and_coherent(&pdev->dev, DMA_BIT_MASK(64));
+ 	if (err) {
+ 		SS_ERR("64-bit DMA mask not supported,try 32-bit\n");
+@@ -1447,6 +1454,7 @@
+ 			goto err1;
+ 		}
+ 	}
++#endif
+ #endif
+ 
+ 	ss_dev->pdevice = &pdev->dev;
+--- a/bsp/drivers/ce/v5/sunxi_ce_reg.c
++++ b/bsp/drivers/ce/v5/sunxi_ce_reg.c
+@@ -92,12 +92,8 @@
+ 		phy = virt_to_phys(vir_addr);
+ 	}
+ 
+-	if (phy > 0xffffffff) {
+-		phy = phy & CE_ADDR_MASK;
+-		memcpy(dst, (void *)&phy, 5);
+-	} else {
+-		memcpy(dst, (void *)&phy, 4);
+-	}
++	phy &= CE_ADDR_MASK;
++	memcpy(dst, &phy, 5);
+ }
+ 
+ phys_addr_t ce_task_addr_get(u8 *dst)
+@@ -400,12 +396,8 @@
+ 		task_phy = virt_to_phys(task);
+ 	}
+ 
+-	if (task_phy > 0xffffffff) {
+-		ss_writel(CE_REG_TSK0, task_phy & 0xffffffff);
+-		ss_writel(CE_REG_TSK1, ((unsigned long long)task_phy >> 32));
+-	} else {
+-		ss_writel(CE_REG_TSK0, task_phy);
+-	}
++	ss_writel(CE_REG_TSK0, task_phy & 0xffffffff);
++	ss_writel(CE_REG_TSK1, ((unsigned long long)task_phy >> 32));
+ 
+ 	if (type == SS_METHOD_RAES)
+ 		ss_writel(CE_REG_TLR, 0x1 << CE_REG_TLR_RAES_TYPE_SHIFT);
+@@ -434,12 +426,8 @@
+ 		task_phy = virt_to_phys(task);
+ 	}
+ 
+-	if (task_phy > 0xffffffff) {
+-		ss_writel(CE_REG_TSK0, task_phy & 0xffffffff);
+-		ss_writel(CE_REG_TSK1, ((unsigned long long)task_phy >> 32));
+-	} else {
+-		ss_writel(CE_REG_TSK0, task_phy);
+-	}
++	ss_writel(CE_REG_TSK0, task_phy & 0xffffffff);
++	ss_writel(CE_REG_TSK1, ((unsigned long long)task_phy >> 32));
+ 
+ 	ss_writel(CE_REG_TLR, 0x1 << CE_REG_TLR_HASH_RBG_TYPE_SHIFT);
+ }
+@@ -539,12 +527,8 @@
+ 		task_phy = virt_to_phys(task);
+ 	}
+ 
+-	if (task_phy > 0xffffffff) {
+-		ss_writel(CE_REG_TSK0, task_phy & 0xffffffff);
+-		ss_writel(CE_REG_TSK1, ((unsigned long long)task_phy >> 32));
+-	} else {
+-		ss_writel(CE_REG_TSK0, task_phy);
+-	}
++	ss_writel(CE_REG_TSK0, task_phy & 0xffffffff);
++	ss_writel(CE_REG_TSK1, ((unsigned long long)task_phy >> 32));
+ 
+ 	ss_writel(CE_REG_TLR, 0x1 << CE_REG_TLR_HASH_RBG_TYPE_SHIFT);
+ 	task->task_phy_addr = task_phy;

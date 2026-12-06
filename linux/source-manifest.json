@@ -133,6 +133,11 @@
       "name": "1006-orangepizero3w-disable-orphan-i2s0-machine.patch",
       "sha256": "71af4caae4300be816bf6fea920bf96f936f8b7cb8d2be69bf2466b8696e999d",
       "size": 889
+    },
+    {
+      "name": "1007-sunxi-ce-v5-complete-dma-addresses.patch",
+      "sha256": "1ace7d164355961e3eeab6f34112756514d645e9bb961aec1e97ebf2743a1ad8",
+      "size": 2846
     }
   ]
 }

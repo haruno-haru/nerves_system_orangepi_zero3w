@@ -9,6 +9,11 @@ CONFIG_DEVTMPFS_MOUNT=y
 CONFIG_AIC_INTF_SDIO=y
 CONFIG_AIC_IRQ_ACTIVE_UNSET=y
 
+# Standard AF_ALG access to the A733 Crypto Engine. Keep entropy sources opt-in.
+CONFIG_AW_CE_SOCKET=m
+CONFIG_CRYPTO_USER_API_HASH=m
+CONFIG_CRYPTO_USER_API_SKCIPHER=m
+
 # Preserve Armbian's family-hook restriction, absent from its compact config.
 # CONFIG_INET_ESP is not set
 # CONFIG_INET6_ESP is not set

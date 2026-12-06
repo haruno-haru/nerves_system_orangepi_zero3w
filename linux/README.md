@@ -26,6 +26,10 @@ from the separate vendor-assets package, which supplies no captured modules.
 The source-built Nerves system has booted with USB SSH and 12 GiB RAM. The
 expanded set of 464 configured modules plus PowerVR has compiled with the
 existing SDK and passed isolated installation, dependency and symbol checks.
+The CE configuration adds four expected modules to that baseline: `sunxi-ce`,
+`af_alg`, `algif_hash` and `algif_skcipher`. Verify the generated module order
+and dependency closure after rebuilding; the baseline result does not validate
+these new modules.
 These build checks do not establish physical peripheral operation. Preserve
 the recovery firmware while qualifying hardware. The manual preparation
 script below remains available for isolated reproduction.
@@ -84,6 +88,14 @@ DT DMA properties. Do not set a fixed RAM capacity: boot0 and U-Boot must
 continue detecting memory and fixing the static DT's 64-bit memory size.
 The fragment keeps other peripheral drivers until they can be tested.
 
+The Crypto Engine uses the standard AF_ALG cipher/hash interfaces. Patch 1007
+matches its v5 DMA mask to the 40-bit descriptor format and writes complete
+addresses when moving between high and low memory. Hardware entropy injection
+and secure-key interfaces remain disabled. Loading `sunxi-ce` registers multiple
+algorithms at priority 260, which can affect generic kernel crypto selection;
+known-answer tests should bind explicit driver names such as `ss-cbc-aes`,
+`ss-ctr-aes` and `ss-sha256` and verify hardware activity separately.
+
 Build `aic8800_bsp` and `aic8800_fdrv` together with this kernel, install
 modules into a separate staging root, regenerate depmod data, and load BSP
 first. Do not mix captured modules or another AIC DKMS driver into this tree.
@@ -105,7 +117,7 @@ board-specific boot0 and DRAM parameters; rebuilding vendor U-Boot still
 requires those binary inputs and Orange Pi's packaging tools. Their complete
 source and licensing are separate blockers to a distributable source build.
 
-The expanded modules retain `6.6.98-nerves-sun60iw2` and preserve the existing
+The initial module expansion retained `6.6.98-nerves-sun60iw2` and preserved the existing
 Image, DTB, resolved configuration and all previously exported symbols. The
 464 in-tree modules plus PowerVR occupy about 27 MiB after stripping. Standard
 SPI-NG/spidev support is already built in; device-tree routing and external
