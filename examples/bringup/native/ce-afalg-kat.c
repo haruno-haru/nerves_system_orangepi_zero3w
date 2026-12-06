@@ -76,7 +76,16 @@ static void receive_exact(int fd, const uint8_t *expected, size_t size)
     if (count < 0)
         fail("receive AF_ALG result");
     require((size_t)count == size, "Short AF_ALG result");
-    require(memcmp(guarded + 32, expected, size) == 0, "Known-answer mismatch");
+    if (memcmp(guarded + 32, expected, size) != 0) {
+        fprintf(stderr, "Known-answer mismatch\nExpected:");
+        for (size_t i = 0; i < size && i < 64; ++i)
+            fprintf(stderr, "%02x", expected[i]);
+        fprintf(stderr, "\nActual:  ");
+        for (size_t i = 0; i < size && i < 64; ++i)
+            fprintf(stderr, "%02x", guarded[32 + i]);
+        fprintf(stderr, "\n");
+        exit(1);
+    }
     for (size_t i = 0; i < sizeof(guarded); ++i)
         if (i < 32 || i >= 32 + size)
             require(guarded[i] == 0xa7, "Output guard changed");

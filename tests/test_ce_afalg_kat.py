@@ -56,6 +56,8 @@ class CryptoDiagnosticTest(unittest.TestCase):
         result = self.invoke(self.compile(bad, 'bad'), 'cbc(aes)', 'cbc128')
         self.assertEqual(result.returncode, 1)
         self.assertIn('Known-answer mismatch', result.stderr)
+        self.assertIn('Expected:8649abac', result.stderr)
+        self.assertIn('Actual:  7649abac', result.stderr)
         self.assertNotIn('PASS', result.stdout)
 
     def test_missing_provider_has_no_fallback(self):
