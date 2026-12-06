@@ -18,7 +18,8 @@ mkdir -p "$out"
 python3 - "$out" "$sdk" "$assets" "$source_dir" <<'PY'
 import hashlib, json, pathlib, subprocess, sys
 out, sdk, assets, source = map(pathlib.Path, sys.argv[1:])
-paths = [source / 'cedar-decode-smoke.c', assets / 'PROVENANCE.json', out / 'cedar-decode-smoke']
+paths = [source / 'cedar-decode-smoke.c', source / 'cedar-pixel-layout.h',
+         assets / 'PROVENANCE.json', out / 'cedar-decode-smoke']
 paths += sorted((assets / 'staging/usr/include/cedarc').glob('*.h'))
 compiler = str(sdk / 'host/bin/aarch64-nerves-linux-gnu-gcc')
 receipt = {'compiler': subprocess.check_output([compiler, '--version'], text=True).splitlines()[0],

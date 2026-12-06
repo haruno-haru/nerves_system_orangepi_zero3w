@@ -12,7 +12,7 @@ On a Linux host with FFmpeg, ffprobe and the software libx264 encoder:
 python3 media-check.py fixture /new/path/fixture
 ```
 
-This makes 24 deterministic 320x256 NV12 frames at 30 fps, a software H.264
+The default makes 24 deterministic 320x256 NV12 frames at 30 fps, a software H.264
 bitstream and independent FFmpeg software-decoded YUV420P reference. The manifest
 records tool version, arguments and hashes. Standard H.264 end-of-sequence and
 end-of-stream NALs delimit the last picture because the pinned demo drops an
@@ -69,6 +69,73 @@ A pass validates pixels, not acceleration by itself. Retain the native log's VE
 initialization evidence and an existing kernel interrupt counter snapshot before
 and after the run to associate it with the hardware driver. Do not count software
 validator self-checks as board results.
+
+### HEVC and JPEG checks
+
+The same tools also accept `--codec hevc` or `--codec jpeg`. These paths are
+present in the pinned libraries and encoder demo; their device tests are separate
+from the H.264 check. The HEVC fixture is Main, 8-bit 4:2:0, 24 frames
+with no B frames. The JPEG fixture is one baseline 8-bit 4:2:0 image. Both are
+320x256 and use the same deterministic pattern. The generator needs software
+libx265 and MJPEG encoders. Threads and x265 worker pools are bounded.
+
+```sh
+python3 media-check.py fixture /new/path/hevc-fixture --codec hevc
+python3 media-check.py fixture /new/path/jpeg-fixture --codec jpeg
+```
+
+Rebuild and copy the decoder together with the updated runner. The original
+two-argument decoder invocation remains H.264. New direct decoder usage is
+`cedar-decode-smoke --codec hevc INPUT NEW_OUTPUT`, or `--codec jpeg`.
+HEVC uses Annex-B NAL submission; JPEG submits one complete SOI-to-EOI packet.
+Both retain strict frame counts, picture contracts, EOS draining and time limits.
+HEVC explicitly requests NV12 and requires that returned format. Its interleaved
+UV plane is deinterleaved by row using the reported stride before writing
+YUV420P. H.264/JPEG retain their accepted planar requests. This avoids the pinned
+HEVC plugin's inconsistent planar chroma order without a codec-specific plane
+swap. The serializer is host-tested with distinct U/V values and row padding:
+`python3 -m unittest discover -s tests -p test_cedar_pixel_layout.py -v` from the
+repository root. Device output must still match the untouched software reference.
+
+With the operator-provided device/runtime already available:
+
+```sh
+sh run-cedar-smoke.sh /path/hevc-fixture /data/hevc-result hevc
+sh run-cedar-smoke.sh /path/jpeg-fixture /data/jpeg-result jpeg
+```
+
+HEVC encoding uses the pinned demo's `-f 3` at 2 Mbps. JPEG uses `-f 1 -n 1`
+and quality 95; the pinned demo appends `.jpeg` to its requested output basename.
+Output names are `encoded.hevc` and `encoded.jpeg`, respectively. Each result
+directory also contains `decoded.yuv420p`, `decode.log` and `encode.log`.
+The JPEG demo also emits an EXIF thumbnail, accounting for a second encoder
+interrupt. Its tested thumbnail-length metadata is inconsistent, so this check
+qualifies the decoded main image, not EXIF metadata. The pinned demo help has no
+documented switch to disable the EXIF/thumbnail path.
+
+On the software validation host:
+
+```sh
+python3 media-check.py --report hevc-decode.json decode /path/hevc-fixture /path/hevc-result/decoded.yuv420p --codec hevc
+python3 media-check.py --report hevc-encode.json encode /path/hevc-fixture /path/hevc-result/encoded.hevc --codec hevc
+python3 media-check.py --report jpeg-decode.json decode /path/jpeg-fixture /path/jpeg-result/decoded.yuv420p --codec jpeg
+python3 media-check.py --report jpeg-encode.json encode /path/jpeg-fixture /path/jpeg-result/encoded.jpeg --codec jpeg
+```
+
+HEVC decoding must be byte-exact. JPEG compares full-range Y/U/V samples without
+automatic limited-range rescaling: maximum error 2, PSNR at least 50 dB overall
+and 48 dB per plane. This predefined bound allows small IDCT rounding differences;
+frame count, dimensions, plane order and sample range stay strict. JPEG encoding
+also compares the original samples without range rescaling. All encode checks
+retain the existing 35 dB overall/32 dB per-plane thresholds and independently
+parse/decode the produced stream. Corrupt output, swapped chroma, extra/missing
+frames and wrong codec/dimensions must fail. Keep IRQ deltas and VE logs for each
+operation; software checks do not establish hardware acceleration.
+
+These cases do not qualify Main10, B-frame reorder, progressive JPEG, other
+chroma subsampling, resolution/bitrate extremes, multiple streams or performance.
+Other installed codec plugins are not covered. An enum name alone, including AV1,
+does not establish that the matching decoder is installed or works on this SoC.
 
 ## G2D
 

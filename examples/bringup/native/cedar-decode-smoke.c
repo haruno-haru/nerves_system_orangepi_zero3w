@@ -8,11 +8,25 @@
 #include <time.h>
 #include <vdecoder.h>
 #include <memoryAdapter.h>
+#include "cedar-pixel-layout.h"
 
 #define WIDTH 320
 #define HEIGHT 256
-#define EXPECTED_FRAMES 24
 #define MAX_INPUT (1024 * 1024)
+
+struct codec {
+    const char *name;
+    int format;
+    unsigned frames;
+    int frame_package;
+    int output_format;
+};
+
+static const struct codec codecs[] = {
+    {"h264", VIDEO_CODEC_FORMAT_H264, 24, 0, PIXEL_FORMAT_YUV_PLANER_420},
+    {"hevc", VIDEO_CODEC_FORMAT_H265, 24, 0, PIXEL_FORMAT_NV12},
+    {"jpeg", VIDEO_CODEC_FORMAT_MJPEG, 1, 1, PIXEL_FORMAT_YUV_PLANER_420}
+};
 
 static int64_t monotonic_ms(void)
 {
@@ -40,16 +54,18 @@ static int write_plane(FILE *output, const char *data, int stride, int width, in
     return 0;
 }
 
-static int drain(VideoDecoder *decoder, struct ScMemOpsS *memory, FILE *output, unsigned *count)
+static int drain(VideoDecoder *decoder, struct ScMemOpsS *memory, FILE *output,
+                 unsigned *count, const struct codec *codec)
 {
     VideoPicture *picture;
     while ((picture = RequestPicture(decoder, 0)) != NULL) {
-        int valid = picture->ePixelFormat == PIXEL_FORMAT_YUV_PLANER_420 &&
+        int nv12 = codec->output_format == PIXEL_FORMAT_NV12;
+        int valid = picture->ePixelFormat == codec->output_format &&
             picture->nWidth == WIDTH && picture->nHeight == HEIGHT &&
             picture->nLineStride >= WIDTH && picture->nLineStride <= 4096 &&
             !(picture->nLineStride & 1) && !picture->nTopOffset && !picture->nLeftOffset &&
-            picture->pData0 && picture->pData1 && picture->pData2 &&
-            !picture->bFrameErrorFlag && *count < EXPECTED_FRAMES;
+            picture->pData0 && picture->pData1 && (nv12 || picture->pData2) &&
+            !picture->bFrameErrorFlag && *count < codec->frames;
         if (*count == 0 || !valid) {
             fprintf(stderr, "picture format=%d size=%dx%d stride=%d crop=%d,%d,%d,%d "
                     "planes=%d,%d,%d error=%d pts=%" PRId64 "\n",
@@ -66,11 +82,18 @@ static int drain(VideoDecoder *decoder, struct ScMemOpsS *memory, FILE *output, 
         }
         int y_size = picture->nLineStride * HEIGHT;
         CdcMemFlushCache(memory, picture->pData0, y_size);
-        CdcMemFlushCache(memory, picture->pData1, y_size / 4);
-        CdcMemFlushCache(memory, picture->pData2, y_size / 4);
-        int failed = write_plane(output, picture->pData0, picture->nLineStride, WIDTH, HEIGHT) ||
-            write_plane(output, picture->pData1, picture->nLineStride / 2, WIDTH / 2, HEIGHT / 2) ||
-            write_plane(output, picture->pData2, picture->nLineStride / 2, WIDTH / 2, HEIGHT / 2);
+        CdcMemFlushCache(memory, picture->pData1, nv12 ? y_size / 2 : y_size / 4);
+        if (!nv12)
+            CdcMemFlushCache(memory, picture->pData2, y_size / 4);
+        int failed = write_plane(output, picture->pData0, picture->nLineStride, WIDTH, HEIGHT);
+        if (nv12) {
+            failed = failed || cedar_write_nv12_chroma(output, (const unsigned char *)picture->pData1,
+                                                      (size_t)picture->nLineStride, WIDTH, HEIGHT);
+        } else {
+            failed = failed ||
+                write_plane(output, picture->pData1, picture->nLineStride / 2, WIDTH / 2, HEIGHT / 2) ||
+                write_plane(output, picture->pData2, picture->nLineStride / 2, WIDTH / 2, HEIGHT / 2);
+        }
         int returned = ReturnPicture(decoder, picture);
         if (failed || returned < 0) {
             fprintf(stderr, "Picture write/return failed\n");
@@ -83,14 +106,23 @@ static int drain(VideoDecoder *decoder, struct ScMemOpsS *memory, FILE *output, 
 
 int main(int argc, char **argv)
 {
-    if (argc != 3) {
-        fprintf(stderr, "Usage: %s H264_320x256_24_FRAME_INPUT NEW_YUV420P_OUTPUT\n", argv[0]);
+    const struct codec *codec = &codecs[0];
+    int file_arg = 1;
+    if (argc == 5 && !strcmp(argv[1], "--codec")) {
+        codec = NULL;
+        for (size_t i = 0; i < sizeof(codecs) / sizeof(codecs[0]); ++i)
+            if (!strcmp(argv[2], codecs[i].name))
+                codec = &codecs[i];
+        file_arg = 3;
+    }
+    if ((argc != 3 && file_arg != 3) || !codec) {
+        fprintf(stderr, "Usage: %s [--codec h264|hevc|jpeg] INPUT_320x256 NEW_YUV420P_OUTPUT\n", argv[0]);
         return EXIT_FAILURE;
     }
     int status = EXIT_FAILURE, opened = 0;
     unsigned submitted = 0, pictures = 0, calls = 0, idle = 0;
     int last = -1;
-    FILE *input = fopen(argv[1], "rb"), *output = NULL;
+    FILE *input = fopen(argv[file_arg], "rb"), *output = NULL;
     unsigned char *data = NULL;
     struct ScMemOpsS *memory = NULL;
     VideoDecoder *decoder = NULL;
@@ -100,9 +132,16 @@ int main(int argc, char **argv)
     if (length <= 0 || length > MAX_INPUT || fseek(input, 0, SEEK_SET))
         goto cleanup;
     data = malloc((size_t)length);
-    if (!data || fread(data, 1, (size_t)length, input) != (size_t)length || next_start(data, (size_t)length, 0) != 0)
+    if (!data || fread(data, 1, (size_t)length, input) != (size_t)length)
         goto cleanup;
-    output = fopen(argv[2], "wbx");
+    if (codec->frame_package) {
+        if (length < 4 || data[0] != 0xff || data[1] != 0xd8 ||
+            data[length - 2] != 0xff || data[length - 1] != 0xd9)
+            goto cleanup;
+    } else if (next_start(data, (size_t)length, 0) != 0) {
+        goto cleanup;
+    }
+    output = fopen(argv[file_arg + 1], "wbx");
     if (!output)
         goto cleanup;
     AddVDPlugin();
@@ -114,11 +153,11 @@ int main(int argc, char **argv)
     if (!decoder)
         goto cleanup;
     VideoStreamInfo stream = {
-        .eCodecFormat = VIDEO_CODEC_FORMAT_H264, .nWidth = WIDTH, .nHeight = HEIGHT,
-        .nFrameRate = 30000, .bIsFramePackage = 0
+        .eCodecFormat = codec->format, .nWidth = WIDTH, .nHeight = HEIGHT,
+        .nFrameRate = 30000, .bIsFramePackage = codec->frame_package
     };
     VConfig config = {
-        .eOutputPixelFormat = PIXEL_FORMAT_YUV_PLANER_420,
+        .eOutputPixelFormat = codec->output_format,
         .nVbvBufferSize = MAX_INPUT, .nAlignStride = 16,
         .nDecodeSmoothFrameBufferNum = 3, .memops = memory
     };
@@ -126,8 +165,16 @@ int main(int argc, char **argv)
         goto cleanup;
 
     for (size_t begin = 0; begin < (size_t)length;) {
-        size_t prefix = data[begin + 2] == 1 ? 3 : 4;
-        size_t end = next_start(data, (size_t)length, begin + prefix);
+        size_t end = (size_t)length;
+        if (!codec->frame_package) {
+            if (end - begin < 4)
+                goto cleanup;
+            size_t prefix = data[begin + 2] == 1 ? 3 : 4;
+            end = next_start(data, (size_t)length, begin + prefix);
+            size_t header = codec->format == VIDEO_CODEC_FORMAT_H265 ? 2 : 1;
+            if (end - begin < prefix + header)
+                goto cleanup;
+        }
         int bytes = (int)(end - begin), first_size = 0, ring_size = 0;
         char *first = NULL, *ring = NULL;
         if (RequestVideoStreamBuffer(decoder, bytes, &first, &first_size, &ring, &ring_size, 0) ||
@@ -157,12 +204,12 @@ int main(int argc, char **argv)
         unsigned before = pictures;
         last = DecodeVideoStream(decoder, 1, 0, 0, 0);
         ++calls;
-        if (last < 0 || drain(decoder, memory, output, &pictures))
+        if (last < 0 || drain(decoder, memory, output, &pictures, codec))
             goto cleanup;
         int empty = VideoStreamDataSize(decoder, 0) == 0 && ValidPictureNum(decoder, 0) == 0;
         if (last == VDECODE_RESULT_NO_BITSTREAM && empty && pictures == before) {
             ++idle;
-            if (pictures == EXPECTED_FRAMES && idle >= 20)
+            if (pictures == codec->frames && idle >= 20)
                 break;
             const struct timespec pause = {.tv_sec = 0, .tv_nsec = 1000000};
             nanosleep(&pause, NULL);
@@ -170,12 +217,13 @@ int main(int argc, char **argv)
             idle = 0;
         }
     }
-    if (drain(decoder, memory, output, &pictures) || pictures != EXPECTED_FRAMES || idle < 20 || fflush(output))
+    if (drain(decoder, memory, output, &pictures, codec) ||
+        pictures != codec->frames || idle < 20 || fflush(output))
         goto cleanup;
     status = EXIT_SUCCESS;
 cleanup:
-    fprintf(stderr, "decoder result=%s nals=%u pictures=%u calls=%u last=%d idle=%u errno=%d\n",
-            status ? "fail" : "pass", submitted, pictures, calls, last, idle, errno);
+    fprintf(stderr, "decoder codec=%s result=%s packets=%u pictures=%u calls=%u last=%d idle=%u errno=%d\n",
+            codec->name, status ? "fail" : "pass", submitted, pictures, calls, last, idle, errno);
     if (decoder)
         DestroyVideoDecoder(decoder);
     if (opened)
@@ -186,6 +234,7 @@ cleanup:
         fclose(input);
     free(data);
     if (!status)
-        puts("{\"status\":\"pass\",\"frames\":24,\"width\":320,\"height\":256,\"format\":\"yuv420p\",\"software_pixel_validation_required\":true}");
+        printf("{\"status\":\"pass\",\"codec\":\"%s\",\"frames\":%u,\"width\":320,\"height\":256,"
+               "\"format\":\"yuv420p\",\"software_pixel_validation_required\":true}\n", codec->name, pictures);
     return status;
 }
