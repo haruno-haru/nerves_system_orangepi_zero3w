@@ -138,6 +138,11 @@
       "name": "1007-sunxi-ce-v5-complete-dma-addresses.patch",
       "sha256": "1ace7d164355961e3eeab6f34112756514d645e9bb961aec1e97ebf2743a1ad8",
       "size": 2846
+    },
+    {
+      "name": "1008-sunxi-ce-balance-algorithm-registration.patch",
+      "sha256": "cd7e6ebf8979c1696ff2bc7defc52e317f09904ea75581fec19c6aea0e08f8a9",
+      "size": 4217
     }
   ]
 }

@@ -1,0 +1,156 @@
+From: haruno-haru <haru@haruno.moe>
+Subject: [PATCH] crypto: sunxi-ce: balance algorithm registration
+
+Unregister GCM before the module's static algorithm storage disappears.
+Leaving it on the crypto algorithm list makes later lookups or procfs reads
+access unloaded module memory. Unwind each successfully registered
+algorithm in reverse order when a later registration fails.
+
+Register the optional managed hwrng last so no later crypto registration
+can fail after it becomes available. Its devres lifetime is unchanged.
+
+--- a/bsp/drivers/ce/sunxi_ce.c
++++ b/bsp/drivers/ce/sunxi_ce.c
+@@ -1258,6 +1258,13 @@
+ {
+ 	int i;
+ 	int ret = 0;
++	int ciphers = 0, rngs = 0, hashes = 0;
++#ifdef SS_HMAC_ENABLE
++	int hmacs = 0;
++#endif
++#ifdef SS_GCM_MODE_ENABLE
++	bool gcm = false;
++#endif
+ 
+ 	for (i = 0; i < ARRAY_SIZE(sunxi_ss_algs); i++) {
+ 		INIT_LIST_HEAD(&sunxi_ss_algs[i].alg.skcipher.base.cra_list);
+@@ -1272,8 +1279,9 @@
+ 		if (ret != 0) {
+ 			SS_ERR("crypto_register_alg(%s) failed! return %d\n",
+ 				sunxi_ss_algs[i].alg.skcipher.base.cra_name, ret);
+-			return ret;
++			goto err;
+ 		}
++		ciphers++;
+ 	}
+ 
+ #ifdef SS_HMAC_ENABLE
+@@ -1284,8 +1292,9 @@
+ 		if (ret) {
+ 			SS_ERR("crypto_register_alg(%s) failed! return %d\n",
+ 					sunxi_ss_algs_hmac_hash[i].alg.hash.halg.base.cra_name, ret);
+-			return ret;
++			goto err;
+ 		}
++		hmacs++;
+ 	}
+ #endif
+ 
+@@ -1295,17 +1304,10 @@
+ 		if (ret != 0) {
+ 			SS_ERR("crypto_register_rng(%s) failed! return %d\n",
+ 				sunxi_ss_algs_rng[i].alg.rng.base.cra_name, ret);
+-			return ret;
++			goto err;
+ 		}
+-	}
+-
+-#if IS_ENABLED(CONFIG_AW_HWRNG_DRIVER)
+-	ret = sunxi_register_hwrng(ss_dev);
+-	if (ret < 0) {
+-		SS_ERR("sunxi_register_hwrng failed, return %d\n", ret);
+-		return ret;
+-	}
+-#endif
++		rngs++;
++	}
+ 
+ 	for (i = 0; i < ARRAY_SIZE(sunxi_ss_algs_hash); i++) {
+ 		SS_DBG("Add %s...\n", sunxi_ss_algs_hash[i].alg.hash.halg.base.cra_name);
+@@ -1313,8 +1315,9 @@
+ 		if (ret != 0) {
+ 			SS_ERR("crypto_register_ahash(%s) failed! return %d\n",
+ 				sunxi_ss_algs_hash[i].alg.hash.halg.base.cra_name, ret);
+-			return ret;
++			goto err;
+ 		}
++		hashes++;
+ 	}
+ 
+ #ifdef SS_GCM_MODE_ENABLE
+@@ -1322,30 +1325,59 @@
+ 	if (ret != 0) {
+ 		SS_ERR("crypto_register_aead(%s) failed! return %d\n",
+ 			sunxi_aes_gcm_alg.base.cra_name, ret);
+-		return ret;
+-	}
++		goto err;
++	}
++	gcm = true;
+ #endif  /* SS_GCM_MODE_ENABLE */
+ 
+-	return 0;
++#if IS_ENABLED(CONFIG_AW_HWRNG_DRIVER)
++	ret = sunxi_register_hwrng(ss_dev);
++	if (ret < 0) {
++		SS_ERR("sunxi_register_hwrng failed, return %d\n", ret);
++		goto err;
++	}
++#endif
++
++	return 0;
++
++err:
++#ifdef SS_GCM_MODE_ENABLE
++	if (gcm)
++		crypto_unregister_aead(&sunxi_aes_gcm_alg);
++#endif
++	while (hashes--)
++		crypto_unregister_ahash(&sunxi_ss_algs_hash[hashes].alg.hash);
++	while (rngs--)
++		crypto_unregister_rng(&sunxi_ss_algs_rng[rngs].alg.rng);
++#ifdef SS_HMAC_ENABLE
++	while (hmacs--)
++		crypto_unregister_ahash(&sunxi_ss_algs_hmac_hash[hmacs].alg.hash);
++#endif
++	while (ciphers--)
++		crypto_unregister_skcipher(&sunxi_ss_algs[ciphers].alg.skcipher);
++	return ret;
+ }
+ 
+ static void sunxi_ss_alg_unregister(void)
+ {
+ 	int i;
+ 
+-	for (i = 0; i < ARRAY_SIZE(sunxi_ss_algs); i++)
++#ifdef SS_GCM_MODE_ENABLE
++	crypto_unregister_aead(&sunxi_aes_gcm_alg);
++#endif
++	for (i = ARRAY_SIZE(sunxi_ss_algs_hash) - 1; i >= 0; i--)
++		crypto_unregister_ahash(&sunxi_ss_algs_hash[i].alg.hash);
++
++	for (i = ARRAY_SIZE(sunxi_ss_algs_rng) - 1; i >= 0; i--)
++		crypto_unregister_rng(&sunxi_ss_algs_rng[i].alg.rng);
++
++#ifdef SS_HMAC_ENABLE
++	for (i = ARRAY_SIZE(sunxi_ss_algs_hmac_hash) - 1; i >= 0; i--)
++		crypto_unregister_ahash(&sunxi_ss_algs_hmac_hash[i].alg.hash);
++#endif
++
++	for (i = ARRAY_SIZE(sunxi_ss_algs) - 1; i >= 0; i--)
+ 		crypto_unregister_skcipher(&sunxi_ss_algs[i].alg.skcipher);
+-
+-#ifdef SS_HMAC_ENABLE
+-	for (i = 0; i < ARRAY_SIZE(sunxi_ss_algs_hmac_hash); i++)
+-		crypto_unregister_ahash(&sunxi_ss_algs_hmac_hash[i].alg.hash);
+-#endif
+-
+-	for (i = 0; i < ARRAY_SIZE(sunxi_ss_algs_rng); i++)
+-		crypto_unregister_rng(&sunxi_ss_algs_rng[i].alg.rng);
+-
+-	for (i = 0; i < ARRAY_SIZE(sunxi_ss_algs_hash); i++)
+-		crypto_unregister_ahash(&sunxi_ss_algs_hash[i].alg.hash);
+ }
+ 
+ static ssize_t sunxi_ss_info_show(struct device *dev,

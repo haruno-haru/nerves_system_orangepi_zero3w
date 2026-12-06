@@ -5,3 +5,4 @@
 1005-orangepizero3w-correct-pcie-sideband-gpios.patch
 1006-orangepizero3w-disable-orphan-i2s0-machine.patch
 1007-sunxi-ce-v5-complete-dma-addresses.patch
+1008-sunxi-ce-balance-algorithm-registration.patch
