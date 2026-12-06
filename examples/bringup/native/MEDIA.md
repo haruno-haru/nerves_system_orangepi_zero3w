@@ -134,8 +134,46 @@ operation; software checks do not establish hardware acceleration.
 
 These cases do not qualify Main10, B-frame reorder, progressive JPEG, other
 chroma subsampling, resolution/bitrate extremes, multiple streams or performance.
-Other installed codec plugins are not covered. An enum name alone, including AV1,
-does not establish that the matching decoder is installed or works on this SoC.
+
+### VP8 and VP9 decoding
+
+The same owned pattern can qualify VP8 and VP9 Profile 0 decoding. The generator
+needs FFmpeg with libvpx/libvpx-vp9 encoders. It records independent references
+using FFmpeg's native `vp8`/`vp9` software decoders before any device run:
+
+```sh
+python3 media-check.py fixture /new/path/vp8-fixture --codec vp8
+python3 media-check.py fixture /new/path/vp9-fixture --codec vp9
+sh run-cedar-smoke.sh /path/vp8-fixture /data/vp8-result vp8
+sh run-cedar-smoke.sh /path/vp9-fixture /data/vp9-result vp9
+```
+
+These are decode-only checks: the pinned runtime does not establish VP8/VP9
+encoding. Each IVF fixture contains exactly 24 visible 320x256, 8-bit 4:2:0
+frames at 30 fps, with no alternate reference frames or lookahead. Before opening
+the device, the decoder validates the bounded IVF header, FourCC, dimensions,
+timebase, frame count, packet lengths, timestamps and EOF. It rejects hidden or
+show-existing frames and nonzero VP9 profiles. It submits complete frame payloads
+without IVF headers, requests NV12 and uses the same tested stride-aware
+YUV420P serialization as HEVC. Container validation is not a general codec parser.
+
+Retrieve `decoded.yuv420p` and `decode.log`, then check on the software host:
+
+```sh
+python3 media-check.py --report vp8-decode.json decode /path/vp8-fixture /path/vp8-result/decoded.yuv420p --codec vp8
+python3 media-check.py --report vp9-decode.json decode /path/vp9-fixture /path/vp9-result/decoded.yuv420p --codec vp9
+```
+
+All 24 frames must match the software reference byte for byte. Retain per-run
+Cedar interrupt deltas and plugin/VE logs, especially for VP9 because the vendor
+engine also contains a software-fallback path. These fixtures do not qualify
+invisible frames, superframes, Profile 2/10-bit output or advertised maximum rates.
+Run parser and layout safety tests from the repository root:
+`python3 -m unittest discover -s tests -p 'test_cedar*.py' -v`.
+
+Other installed codec plugins are not covered. An enum name alone, including
+AV1, does not establish that the matching decoder is installed or works on this
+SoC.
 
 ## G2D
 

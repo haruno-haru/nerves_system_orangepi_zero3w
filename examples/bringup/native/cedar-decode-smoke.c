@@ -9,6 +9,7 @@
 #include <vdecoder.h>
 #include <memoryAdapter.h>
 #include "cedar-pixel-layout.h"
+#include "cedar-ivf.h"
 
 #define WIDTH 320
 #define HEIGHT 256
@@ -20,12 +21,15 @@ struct codec {
     unsigned frames;
     int frame_package;
     int output_format;
+    const char *ivf_fourcc;
 };
 
 static const struct codec codecs[] = {
-    {"h264", VIDEO_CODEC_FORMAT_H264, 24, 0, PIXEL_FORMAT_YUV_PLANER_420},
-    {"hevc", VIDEO_CODEC_FORMAT_H265, 24, 0, PIXEL_FORMAT_NV12},
-    {"jpeg", VIDEO_CODEC_FORMAT_MJPEG, 1, 1, PIXEL_FORMAT_YUV_PLANER_420}
+    {"h264", VIDEO_CODEC_FORMAT_H264, 24, 0, PIXEL_FORMAT_YUV_PLANER_420, NULL},
+    {"hevc", VIDEO_CODEC_FORMAT_H265, 24, 0, PIXEL_FORMAT_NV12, NULL},
+    {"jpeg", VIDEO_CODEC_FORMAT_MJPEG, 1, 1, PIXEL_FORMAT_YUV_PLANER_420, NULL},
+    {"vp8", VIDEO_CODEC_FORMAT_VP8, 24, 1, PIXEL_FORMAT_NV12, "VP80"},
+    {"vp9", VIDEO_CODEC_FORMAT_VP9, 24, 1, PIXEL_FORMAT_NV12, "VP90"}
 };
 
 static int64_t monotonic_ms(void)
@@ -116,7 +120,7 @@ int main(int argc, char **argv)
         file_arg = 3;
     }
     if ((argc != 3 && file_arg != 3) || !codec) {
-        fprintf(stderr, "Usage: %s [--codec h264|hevc|jpeg] INPUT_320x256 NEW_YUV420P_OUTPUT\n", argv[0]);
+        fprintf(stderr, "Usage: %s [--codec h264|hevc|jpeg|vp8|vp9] INPUT_320x256 NEW_YUV420P_OUTPUT\n", argv[0]);
         return EXIT_FAILURE;
     }
     int status = EXIT_FAILURE, opened = 0;
@@ -126,6 +130,7 @@ int main(int argc, char **argv)
     unsigned char *data = NULL;
     struct ScMemOpsS *memory = NULL;
     VideoDecoder *decoder = NULL;
+    struct cedar_ivf_frame ivf_frames[24];
     if (!input || fseek(input, 0, SEEK_END))
         goto cleanup;
     long length = ftell(input);
@@ -134,7 +139,13 @@ int main(int argc, char **argv)
     data = malloc((size_t)length);
     if (!data || fread(data, 1, (size_t)length, input) != (size_t)length)
         goto cleanup;
-    if (codec->frame_package) {
+    if (codec->ivf_fourcc) {
+        if (cedar_parse_ivf(data, (size_t)length, codec->ivf_fourcc, WIDTH, HEIGHT,
+                            codec->frames, ivf_frames)) {
+            fprintf(stderr, "Invalid bounded IVF fixture\n");
+            goto cleanup;
+        }
+    } else if (codec->frame_package) {
         if (length < 4 || data[0] != 0xff || data[1] != 0xd8 ||
             data[length - 2] != 0xff || data[length - 1] != 0xd9)
             goto cleanup;
@@ -164,9 +175,14 @@ int main(int argc, char **argv)
     if (InitializeVideoDecoder(decoder, &stream, &config) < 0)
         goto cleanup;
 
-    for (size_t begin = 0; begin < (size_t)length;) {
+    for (size_t begin = codec->ivf_fourcc ? 32 : 0; begin < (size_t)length;) {
         size_t end = (size_t)length;
-        if (!codec->frame_package) {
+        if (codec->ivf_fourcc) {
+            if (submitted >= codec->frames)
+                goto cleanup;
+            begin = ivf_frames[submitted].offset;
+            end = begin + ivf_frames[submitted].size;
+        } else if (!codec->frame_package) {
             if (end - begin < 4)
                 goto cleanup;
             size_t prefix = data[begin + 2] == 1 ? 3 : 4;
@@ -179,7 +195,7 @@ int main(int argc, char **argv)
         char *first = NULL, *ring = NULL;
         if (RequestVideoStreamBuffer(decoder, bytes, &first, &first_size, &ring, &ring_size, 0) ||
             first_size < 0 || ring_size < 0 || first_size + ring_size < bytes || !first) {
-            fprintf(stderr, "Stream buffer allocation failed at NAL %u\n", submitted);
+            fprintf(stderr, "Stream buffer allocation failed at packet %u\n", submitted);
             goto cleanup;
         }
         int first_bytes = first_size < bytes ? first_size : bytes;
@@ -190,7 +206,8 @@ int main(int argc, char **argv)
             memcpy(ring, data + begin + first_bytes, (size_t)(bytes - first_bytes));
         }
         VideoStreamDataInfo packet = {
-            .pData = first, .nLength = bytes, .nPts = -1, .nPcr = -1,
+            .pData = first, .nLength = bytes,
+            .nPts = codec->ivf_fourcc ? ivf_frames[submitted].pts_us : -1, .nPcr = -1,
             .bIsFirstPart = 1, .bIsLastPart = 1, .nID = (int)submitted,
             .nStreamIndex = 0, .bValid = 1
         };

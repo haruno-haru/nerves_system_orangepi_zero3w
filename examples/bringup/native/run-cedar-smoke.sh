@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 if [ "$#" -lt 2 ] || [ "$#" -gt 3 ]; then
-    echo "Usage: $0 FIXTURE_DIRECTORY NEW_RESULT_DIRECTORY [h264|hevc|jpeg]" >&2
+    echo "Usage: $0 FIXTURE_DIRECTORY NEW_RESULT_DIRECTORY [h264|hevc|jpeg|vp8|vp9]" >&2
     exit 2
 fi
 fixture=$(readlink -f "$1")
@@ -11,6 +11,7 @@ case "$codec" in
     h264) extension=h264; frames=24; format=0 ;;
     hevc) extension=hevc; frames=24; format=3 ;;
     jpeg) extension=jpeg; frames=1; format=1 ;;
+    vp8|vp9) extension=ivf; frames=24; format=decode_only ;;
     *) echo "Unsupported smoke codec: $codec" >&2; exit 2 ;;
 esac
 [ -s "$fixture/decode-input.$extension" ] && [ -s "$fixture/encode-input.nv12" ] || {
@@ -24,12 +25,18 @@ source_dir=${script%/*}
 decoder=${CEDAR_DECODE_SMOKE:-"$source_dir/cedar-decode-smoke"}
 [ -x "$decoder" ] || { echo "Build/copy cedar-decode-smoke or set CEDAR_DECODE_SMOKE to its path" >&2; exit 1; }
 decoder=$(readlink -f "$decoder")
-command -v vencoderdemo >/dev/null
+if [ "$format" != decode_only ]; then
+    command -v vencoderdemo >/dev/null
+fi
 mkdir -p "$out"
 out=$(readlink -f "$out")
 cd "$out"
 timeout 15 "$decoder" --codec "$codec" "$fixture/decode-input.$extension" "$out/decoded.yuv420p" >decode.log 2>&1
 [ -s decoded.yuv420p ] || { echo "Decoder produced no output; see decode.log" >&2; exit 1; }
+if [ "$format" = decode_only ]; then
+    printf '%s\n' 'Decode command completed. Run media-check.py and inspect hardware evidence before accepting.'
+    exit 0
+fi
 encoded="$out/encoded.$extension"
 demo_output=$encoded
 # The pinned demo appends .jpeg itself for a single JPEG frame.

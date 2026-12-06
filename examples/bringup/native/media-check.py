@@ -16,6 +16,8 @@ CODECS = {
     'h264': {'extension': 'h264', 'decoder': 'h264', 'frames': FRAMES, 'range': 'limited'},
     'hevc': {'extension': 'hevc', 'decoder': 'hevc', 'frames': FRAMES, 'range': 'limited'},
     'jpeg': {'extension': 'jpeg', 'decoder': 'mjpeg', 'frames': 1, 'range': 'full'},
+    'vp8': {'extension': 'ivf', 'decoder': 'vp8', 'frames': FRAMES, 'range': 'limited'},
+    'vp9': {'extension': 'ivf', 'decoder': 'vp9', 'frames': FRAMES, 'range': 'limited'},
 }
 
 
@@ -72,6 +74,13 @@ def fixture(destination, codec='h264'):
                  '-f', 'hevc'],
         'jpeg': ['-vf', 'scale=in_range=full:out_range=full', '-c:v', 'mjpeg', '-threads', '1',
                  '-pix_fmt', 'yuvj420p', '-q:v', '2', '-f', 'mjpeg'],
+        'vp8': ['-c:v', 'libvpx', '-threads', '1', '-pix_fmt', 'yuv420p', '-b:v', '2M',
+                '-deadline', 'good', '-cpu-used', '2', '-lag-in-frames', '0',
+                '-auto-alt-ref', '0', '-g', frames, '-f', 'ivf'],
+        'vp9': ['-c:v', 'libvpx-vp9', '-threads', '1', '-pix_fmt', 'yuv420p', '-profile:v', '0',
+                '-b:v', '2M', '-deadline', 'good', '-cpu-used', '2', '-lag-in-frames', '0',
+                '-auto-alt-ref', '0', '-row-mt', '0', '-tile-columns', '0', '-tile-rows', '0',
+                '-g', frames, '-f', 'ivf'],
     }[codec]
     commands = [ffmpeg('-f', 'rawvideo', '-pix_fmt', 'nv12', '-video_size', f'{WIDTH}x{HEIGHT}',
                       '-color_range', 'pc' if codec == 'jpeg' else 'tv',
@@ -86,6 +95,16 @@ def fixture(destination, codec='h264'):
                            '-an', '-pix_fmt', pixel_format, '-f', 'rawvideo', destination / 'decode-reference.yuv420p'))
     require((destination / 'decode-reference.yuv420p').stat().st_size == FRAME_BYTES * frames,
             'Software decode did not produce the expected frame count')
+    probe = None
+    if codec in ['vp8', 'vp9']:
+        probe = json.loads(run(['ffprobe', '-v', 'error', '-count_frames', '-select_streams', 'v:0',
+                               '-show_entries', 'stream=codec_name,width,height,pix_fmt,profile,nb_read_frames',
+                               '-of', 'json', str(bitstream)]))['streams']
+        require(len(probe) == 1 and probe[0]['codec_name'] == codec and
+                (probe[0]['width'], probe[0]['height'], probe[0]['pix_fmt'], int(probe[0]['nb_read_frames'])) ==
+                (WIDTH, HEIGHT, 'yuv420p', frames), 'Unexpected IVF codec or picture contract')
+        if codec == 'vp9':
+            require(probe[0]['profile'] == 'Profile 0', 'Expected VP9 Profile 0')
     manifest = {'schema_version': 2, 'codec': codec, 'sample_range': settings['range'],
                 'width': WIDTH, 'height': HEIGHT, 'frames': frames, 'fps': FPS,
                 'input_format': 'nv12', 'decode_output_format': 'yuv420p',
@@ -93,6 +112,9 @@ def fixture(destination, codec='h264'):
                 'h264_trailer_hex': H264_TRAILER.hex() if codec == 'h264' else None,
                 'ffmpeg': run(['ffmpeg', '-version']).decode().splitlines()[0],
                 'commands': commands, 'files': {}}
+    if probe is not None:
+        manifest['software_probe'] = probe[0]
+        manifest['qualification_scope'] = 'decode only; visible frames with no alternate reference frames'
     for name in ['encode-input.nv12', input_name, 'decode-reference.yuv420p']:
         data = read(destination / name)
         manifest['files'][name] = {'size': len(data), 'sha256': digest(data)}
@@ -156,6 +178,7 @@ def quality(reference, output, planar=False):
 
 
 def encode(directory, actual, codec='h264'):
+    require(codec in ['h264', 'hevc', 'jpeg'], 'This runtime has no qualified VP8/VP9 encoder path')
     manifest = verify_fixture(directory, codec)
     settings = CODECS[codec]
     encoded = read(actual)
