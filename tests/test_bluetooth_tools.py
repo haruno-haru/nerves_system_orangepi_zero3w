@@ -5,13 +5,15 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
 
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGE = ROOT / "package/orangepi-bluetooth"
-SOURCES = ("src/shared/shell.c", "monitor/control.c")
+SOURCES = ("src/shared/shell.c", "monitor/control.c", "client/mgmt.c",
+           "src/shared/util.c")
 
 
 def function(source, declaration):
@@ -105,7 +107,7 @@ class BluetoothBuildrootDownloadTest(unittest.TestCase):
         ], cwd=self.buildroot, env=env, capture_output=True, text=True)
         return result, output
 
-    def test_actual_backend_copies_and_checks_both_patches(self):
+    def test_actual_backend_copies_and_checks_all_patches(self):
         patches = sorted(PACKAGE.glob("*.patch"))
         uris = self.configured_uris()
         self.assertEqual(len(uris), len(patches))
@@ -184,6 +186,57 @@ class BluetoothToolsSourceTest(unittest.TestCase):
                                             check=True, capture_output=True, text=True)
                     self.assertEqual(result.stdout.strip(),
                                      str(int(packet in (selected, 65535))))
+
+    @unittest.skipUnless(sys.platform == "linux", "Target CLI uses Linux wordexp semantics")
+    def test_phy_menu_dispatches_all_fifteen_tokens_and_retains_argument_bound(self):
+        shell = (self.work / "src/shared/shell.c").read_text()
+        util = (self.work / "src/shared/util.c").read_text()
+
+        def compile_phy(stem, mgmt):
+            table_start = mgmt.index("static const char *phys_str[] =")
+            table_end = mgmt.index("\n};", table_start) + 3
+            menu_start = mgmt.index('\t{ "phy",\t\t"[LE1MTX]')
+            menu_end = mgmt.index('\n\t{ "wbs",', menu_start)
+            menu = mgmt[menu_start:menu_end].strip().removesuffix(",")
+            source = (
+                PHY_MOCKS +
+                function(util, "char *strdelimit(") +
+                function(util, "int strsuffix(") +
+                mgmt[table_start:table_end] +
+                function(mgmt, "static bool str2phy(") +
+                function(mgmt, "static void cmd_phy(") +
+                function(shell, "static int parse_args(") +
+                function(shell, "static int cmd_exec(") +
+                "\nstatic const struct bt_shell_menu_entry phy_entry = " + menu + ";\n" +
+                PHY_MAIN)
+            path = self.work / (stem + ".c")
+            path.write_text(source)
+            binary = self.work / stem
+            compiled = subprocess.run([self.cc, "-std=c11", "-Wall", str(path),
+                                       "-o", str(binary)], capture_output=True, text=True)
+            self.assertEqual(compiled.returncode, 0, compiled.stderr)
+            return binary
+
+        original = compile_phy("phy-original", (self.source / "client/mgmt.c").read_text())
+        fixed = compile_phy("phy-fixed", (self.work / "client/mgmt.c").read_text())
+        tokens = (
+            "BR1M1SLOT BR1M3SLOT BR1M5SLOT EDR2M1SLOT EDR2M3SLOT EDR2M5SLOT "
+            "EDR3M1SLOT EDR3M3SLOT EDR3M5SLOT LE1MTX LE1MRX LE2MTX LE2MRX "
+            "LECODEDTX LECODEDRX").split()
+
+        def run(binary, arguments):
+            result = subprocess.run([str(binary), *arguments], check=True,
+                                    capture_output=True, text=True)
+            return tuple(map(int, result.stdout.strip().split()))
+
+        self.assertEqual(run(original, tokens[:13]), (0, 1, 0, 0x1fff))
+        self.assertEqual(run(original, tokens), (-22, 0, 0, 0))
+        self.assertEqual(run(fixed, []), (0, 0, 1, 0))
+        self.assertEqual(run(fixed, tokens[:11]), (0, 1, 0, 0x7ff))
+        self.assertEqual(run(fixed, tokens[:14]), (0, 1, 0, 0x3fff))
+        self.assertEqual(run(fixed, tokens), (0, 1, 0, 0x7fff))
+        self.assertEqual(run(fixed, sorted(tokens)), (0, 1, 0, 0x7fff))
+        self.assertEqual(run(fixed, tokens + [tokens[0]]), (-22, 0, 0, 0))
 
 
 SHELL_MOCKS = r'''
@@ -285,6 +338,59 @@ int main(int argc, char **argv)
     uint16_t selected = (uint16_t)strtoul(argv[1], NULL, 10);
     packet_index = (uint16_t)strtoul(argv[2], NULL, 10);
     attach_index_filter(0, selected);
+    return 0;
+}
+'''
+
+PHY_MOCKS = r'''
+#define _GNU_SOURCE
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <errno.h>
+#include <wordexp.h>
+struct bt_shell_menu_entry {
+    const char *cmd, *arg;
+    void (*func)(int, char **);
+    const char *desc;
+};
+static struct { const struct bt_shell_menu_entry *exec; } data;
+struct mgmt_cp_set_phy_confguration { uint32_t selected_phys; };
+static void *mgmt;
+static int mgmt_index, sends, queries;
+static uint32_t sent_mask;
+#define NELEM(array) (sizeof(array) / sizeof((array)[0]))
+#define MGMT_INDEX_NONE 0xffff
+#define MGMT_OP_SET_PHY_CONFIGURATION 0x0045
+#define cpu_to_le32(value) (value)
+#define CMD_LENGTH 25
+#define COLOR_HIGHLIGHT ""
+#define COLOR_OFF ""
+#define print_text(...) ((void)0)
+#define error(...) ((void)0)
+#define mgmt_opstr(op) "Set PHY Configuration"
+static void get_phy(void) { queries++; }
+static void bt_shell_noninteractive_quit(int status) { (void)status; }
+static void set_phy_rsp(uint8_t status, uint16_t len, const void *param, void *data) {}
+static unsigned int mgmt_send(void *instance, uint16_t op, uint16_t index,
+    uint16_t len, const void *param,
+    void (*callback)(uint8_t, uint16_t, const void *, void *),
+    void *user_data, void *destroy) {
+    if (op != MGMT_OP_SET_PHY_CONFIGURATION || index != 0 ||
+        len != sizeof(struct mgmt_cp_set_phy_confguration)) abort();
+    sent_mask = ((const struct mgmt_cp_set_phy_confguration *)param)->selected_phys;
+    sends++;
+    return 1;
+}
+'''
+
+PHY_MAIN = r'''
+int main(int argc, char **argv)
+{
+    int result = cmd_exec(&phy_entry, argc, argv);
+    printf("%d %d %d %u\n", result, sends, queries, sent_mask);
     return 0;
 }
 '''

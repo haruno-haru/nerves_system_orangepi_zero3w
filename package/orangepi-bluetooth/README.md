@@ -48,7 +48,16 @@ and management commands, without Bluetooth access:
 python3 -m unittest discover -s tests -p 'test_bluetooth_lifecycle.py' -v
 ```
 
-The package also applies two local BlueZ 5.86 diagnostic patches: noninteractive
-output without an input object, and preservation of global monitor records in
-controller-filtered captures. Their separate integration/source tests are in
-`tests/test_bluetooth_tools.py`.
+The package also applies three local BlueZ 5.86 fixes: noninteractive output
+without an input object, preservation of global monitor records in filtered
+captures, and correct separation of all 15 PHY arguments in the command menu.
+The last fix lets `btmgmt phy` submit a complete selected mask, including every
+BR/EDR token, without the erroneous `Too many arguments: 15 > 13` rejection.
+It does not change the selected PHYs or radio policy by itself.
+
+`tests/test_bluetooth_tools.py` checks exact affected source logic and the real
+Buildroot local download backend. On Linux, its PHY test passes the actual
+menu through the shell parser and setter, reproduces the original rejection,
+verifies all 15 tokens encode mask 0x7fff, and retains rejection of 16 arguments.
+Set `ORANGEPI_BLUEZ_SOURCE` to unpatched BlueZ 5.86 sources and
+`ORANGEPI_BUILDROOT_SOURCE` to Buildroot sources when running this test.

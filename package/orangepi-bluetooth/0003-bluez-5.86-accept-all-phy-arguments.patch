@@ -1,0 +1,23 @@
+From: haruno-haru <haru@haruno.moe>
+Subject: [PATCH] client: separate all PHY command arguments
+
+The shell derives argument limits from the menu descriptor. Missing spaces
+between adjacent string literals merge two pairs of PHY tokens, limiting
+the command to 13 arguments and rejecting a complete 15-token selection.
+Separate each token so the full selected PHY mask can be restored.
+
+Upstream: Not submitted
+
+--- a/client/mgmt.c
++++ b/client/mgmt.c
+@@ -6148,8 +6148,8 @@
+ 		cmd_appearance,		"Set appearance"		},
+ 	{ "phy",		"[LE1MTX] [LE1MRX] [LE2MTX] [LE2MRX] "
+ 				"[LECODEDTX] [LECODEDRX] "
+-				"[BR1M1SLOT] [BR1M3SLOT] [BR1M5SLOT]"
+-				"[EDR2M1SLOT] [EDR2M3SLOT] [EDR2M5SLOT]"
++				"[BR1M1SLOT] [BR1M3SLOT] [BR1M5SLOT] "
++				"[EDR2M1SLOT] [EDR2M3SLOT] [EDR2M5SLOT] "
+ 				"[EDR3M1SLOT] [EDR3M3SLOT] [EDR3M5SLOT]",
+ 		cmd_phy,		"Get/Set PHY Configuration"	},
+ 	{ "wbs",		"<on/off>",
