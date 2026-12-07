@@ -7,3 +7,4 @@
 1007-sunxi-ce-v5-complete-dma-addresses.patch
 1008-sunxi-ce-balance-algorithm-registration.patch
 1009-sunxi-ce-v5-ctr-request-state.patch
+1010-sunxi-ce-v5-padding-dma-addresses.patch

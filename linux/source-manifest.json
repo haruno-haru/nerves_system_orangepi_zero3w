@@ -148,6 +148,11 @@
       "name": "1009-sunxi-ce-v5-ctr-request-state.patch",
       "sha256": "7b480672be5c7dd251cd438d05c5f3201ac0aea309c84c2b66a486ae6349d05b",
       "size": 10428
+    },
+    {
+      "name": "1010-sunxi-ce-v5-padding-dma-addresses.patch",
+      "sha256": "fc5417279ca6a66c805eb957f163c95459d1c6689e1698674b1d70857f497fc5",
+      "size": 7404
     }
   ]
 }
