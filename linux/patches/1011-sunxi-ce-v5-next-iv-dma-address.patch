@@ -1,0 +1,60 @@
+From: haruno-haru <haru@haruno.moe>
+Subject: [PATCH] crypto: sunxi-ce: use mapped v5 next-counter DMA handle
+
+The next-counter buffer is a small DMA_FROM_DEVICE mapping, which can
+bounce even with a 40-bit mask and no IOMMU. Program the descriptor using
+the returned DMA handle and unmap that same handle and saved length before
+publishing the next IV to the caller. Mapping failure unwinds the existing
+key/input-IV mappings without submitting hardware or changing the request IV.
+
+Keep the handle and length local to the v5 skcipher operation. No context
+layout, allocator policy, hash or AEAD implementation changes are needed.
+
+--- a/bsp/drivers/ce/v5/sunxi_ce_proc.c
++++ b/bsp/drivers/ce/v5/sunxi_ce_proc.c
+@@ -634,6 +634,9 @@
+ 	bool ctr = CE_IS_AES_MODE(req_ctx->type, req_ctx->mode, CTR);
+ 	u32 flow = ctx->comm.flow;
+ 	phys_addr_t phy_addr = 0;
++	dma_addr_t next_iv_dma = 0;
++	bool next_iv_mapped = false;
++	u32 next_iv_len = ctx->iv_size;
+ 	ce_task_desc_t *task = &ss_dev->flows[flow].task;
+ 
+ 	if (ctr && (sg_nents_for_len(req_ctx->dma_src.sg, len) < 0 ||
+@@ -704,8 +707,14 @@
+ 		SS_DBG("ctx->next_iv addr, vir = 0x%px, phy = 0x%pa\n",
+ 			ctx->next_iv, &phy_addr);
+ 		ss_cnt_set(ctx->next_iv, ctx->iv_size, task);
+-		dma_map_single(&ss_dev->pdev->dev,
+-			ctx->next_iv, ctx->iv_size, DMA_FROM_DEVICE);
++		next_iv_dma = dma_map_single(&ss_dev->pdev->dev,
++			ctx->next_iv, next_iv_len, DMA_FROM_DEVICE);
++		if (dma_mapping_error(&ss_dev->pdev->dev, next_iv_dma)) {
++			ret = -EIO;
++			goto unmap_iv;
++		}
++		next_iv_mapped = true;
++		ce_task_addr_set(0, next_iv_dma, task->ctr_addr);
+ 	}
+ 
+ 	align_size = ss_aes_align_size(req_ctx->type, req_ctx->mode);
+@@ -808,12 +817,14 @@
+ 	ss_aes_unpadding(task->ce_sg,
+ 		&req_ctx->dma_src, req_ctx->mode, src_len % align_size, SRC_FLAG);
+ 
+-	if (ctx->iv_size > 0) {
++unmap_iv:
++	ss_irq_disable(flow);
++	if (ctx->iv_size > 0)
+ 		dma_unmap_single(&ss_dev->pdev->dev, virt_to_phys(ctx->iv),
+ 			ctx->iv_size, DMA_TO_DEVICE);
+-		dma_unmap_single(&ss_dev->pdev->dev, virt_to_phys(ctx->next_iv),
+-			ctx->iv_size, DMA_FROM_DEVICE);
+-	}
++	if (next_iv_mapped)
++		dma_unmap_single(&ss_dev->pdev->dev, next_iv_dma,
++			next_iv_len, DMA_FROM_DEVICE);
+ 
+ 	dma_unmap_single(&ss_dev->pdev->dev,
+ 		virt_to_phys(ctx->key), ctx->key_size, DMA_TO_DEVICE);
