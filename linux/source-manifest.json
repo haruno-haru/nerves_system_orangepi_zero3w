@@ -188,6 +188,11 @@
       "name": "1017-sunxi-g2d-fix-unload-dangling-dma-mask-and-cleanup.patch",
       "sha256": "e75be086e6ca77e7615f35eeacf6db13e720c5fa41b06a8da31a8e7d8e91f5b2",
       "size": 2316
+    },
+    {
+      "name": "1018-sunxi-de-fix-cdc-ocsc-format-and-csc2-output-range.patch",
+      "sha256": "4cc996e55945ecfd6551b48f594d9a05ef39dd31dfda7e69248f8686ca911781",
+      "size": 4230
     }
   ]
 }
