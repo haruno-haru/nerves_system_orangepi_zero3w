@@ -1,0 +1,64 @@
+From: haruno-haru <haru@haruno.moe>
+Subject: [PATCH] media: sunxi-g2d: avoid dangling dma_mask on module unload
+
+g2d_probe pointed pdev->dev.dma_mask at a module-static variable inside
+g2d_sunxi.ko. Unloading g2d_sunxi unmapped that address and caused a
+kernel page fault inside of_dma_configure on the next insmod.
+
+Use dma_set_mask_and_coherent on pdev->dev, zero-initialize the power
+domain name array on the stack, dispose the IRQ/IO mappings in
+g2d_remove, and unregister the character device region on exit.
+
+diff --git a/bsp/drivers/g2d/g2d_rcq/g2d.c b/bsp/drivers/g2d/g2d_rcq/g2d.c
+index 13b001e..9251c4a 100644
+--- a/bsp/drivers/g2d/g2d_rcq/g2d.c
++++ b/bsp/drivers/g2d/g2d_rcq/g2d.c
+@@ -1384,8 +1384,6 @@ static struct attribute_group g2d_attribute_group = {
+ 	.attrs = g2d_attributes
+ };
+ 
+-static u64 sunxi_g2d_dma_mask = DMA_BIT_MASK(32);
+-
+ #if IS_ENABLED(CONFIG_PM_GENERIC_DOMAINS)
+ static int g2d_attach_pd(struct device *dev, const char *values_of_power_domain_names[], int array_size)
+ {
+@@ -1420,7 +1418,7 @@ static int g2d_attach_pd(struct device *dev, const char *values_of_power_domain_
+ static int g2d_probe(struct platform_device *pdev)
+ {
+ #if IS_ENABLED(CONFIG_PM_GENERIC_DOMAINS)
+-	const char *values_of_power_domain_names[PM_ARRAY_SIZE];
++	const char *values_of_power_domain_names[PM_ARRAY_SIZE] = { NULL };
+ #endif
+ 	int ret = 0;
+ 	__g2d_info_t *info = NULL;
+@@ -1428,8 +1426,11 @@ static int g2d_probe(struct platform_device *pdev)
+ 	info = &para;
+ 	info->dev = &pdev->dev;
+ 	dmabuf_dev = &pdev->dev;
+-	dmabuf_dev->dma_mask = &sunxi_g2d_dma_mask;
+-	dmabuf_dev->coherent_dma_mask = DMA_BIT_MASK(32);
++	ret = dma_set_mask_and_coherent(dmabuf_dev, DMA_BIT_MASK(32));
++	if (ret) {
++		G2D_ERR("failed to set 32-bit DMA mask: %d\n", ret);
++		return ret;
++	}
+ 	platform_set_drvdata(pdev, info);
+ 
+ #if IS_ENABLED(CONFIG_PM_GENERIC_DOMAINS)
+@@ -1594,6 +1595,8 @@ static int g2d_remove(struct platform_device *pdev)
+ #endif
+ 
+ 	free_irq(para.irq, NULL);
++	irq_dispose_mapping(para.irq);
++	iounmap(para.io);
+ 	platform_set_drvdata(pdev, NULL);
+ 
+ 	sysfs_remove_group(&g2d_dev->kobj, &g2d_attribute_group);
+@@ -1727,6 +1730,7 @@ static void __exit g2d_module_exit(void)
+ 	class_destroy(g2d_class);
+ 
+ 	cdev_del(g2d_cdev);
++	unregister_chrdev_region(devid, 1);
+ 	G2D_INFO("g2d_module_exit\n");
+ }
+ 

@@ -1,0 +1,58 @@
+From: haruno-haru <haru@haruno.moe>
+Subject: [PATCH] crypto: sunxi-ce: flush full v5 HMAC key block and zero-pad setkey
+
+CE v5 HMAC hardware reads a full 64-byte zero-padded key block from
+task->key_addr without a separate key-length field. Mapping only
+ctx->key_size bytes leaves trailing zero bytes dirty in CPU cache so
+non-coherent DMA reads stale DRAM past key_size.
+
+Zero ctx->key before copying in sunxi_ss_hmac_hash_setkey, allow
+re-keying an existing transform, and map/unmap sizeof(ctx->key) bytes
+in v5 ss_hash_start.
+
+diff --git a/bsp/drivers/ce/sunxi_ce.c b/bsp/drivers/ce/sunxi_ce.c
+index f3d2b60..58cb6c1 100644
+--- a/bsp/drivers/ce/sunxi_ce.c
++++ b/bsp/drivers/ce/sunxi_ce.c
+@@ -714,11 +714,6 @@ static int sunxi_ss_hmac_hash_setkey(struct crypto_ahash *tfm, const u8 *key, un
+ 	ss_hash_ctx_t *ctx = crypto_ahash_ctx(tfm);
+ 
+ 	SS_DBG("keylen = %d\n", keylen);
+-	if (ctx->comm.flags & SS_FLAG_NEW_KEY) {
+-		SS_ERR("The key has already update.\n");
+-		return -EBUSY;
+-	}
+-
+ 	ret = ss_aes_key_valid(crypto_ahash_tfm(tfm), keylen);
+ 	if (ret != 0)
+ 		return ret;
+@@ -726,6 +721,7 @@ static int sunxi_ss_hmac_hash_setkey(struct crypto_ahash *tfm, const u8 *key, un
+ 	if (keylen > sizeof(ctx->key))
+ 		return -ENOMEM;
+ 
++	memset(ctx->key, 0, sizeof(ctx->key));
+ 	memcpy(ctx->key, key, keylen);
+ 	ctx->key_size = keylen;
+ 	ctx->comm.flags |= SS_FLAG_NEW_KEY;
+diff --git a/bsp/drivers/ce/v5/sunxi_ce_proc.c b/bsp/drivers/ce/v5/sunxi_ce_proc.c
+index 8f5b4f4..47b2dcd 100644
+--- a/bsp/drivers/ce/v5/sunxi_ce_proc.c
++++ b/bsp/drivers/ce/v5/sunxi_ce_proc.c
+@@ -1288,7 +1288,7 @@ u32 ss_hash_start(ss_hash_ctx_t *ctx, ss_aes_req_ctx_t *req_ctx, u32 len, u32 la
+ 	if (CE_METHOD_IS_HMAC(req_ctx->type)) {
+ 		/* hamc_hash set key operation same as rng */
+ 		ss_rng_key_set(ctx->key, ctx->key_size, task);
+-		key_dma = dma_map_single(&ss_dev->pdev->dev, ctx->key, ctx->key_size, DMA_TO_DEVICE);
++		key_dma = dma_map_single(&ss_dev->pdev->dev, ctx->key, sizeof(ctx->key), DMA_TO_DEVICE);
+ 		if (dma_mapping_error(&ss_dev->pdev->dev, key_dma)) {
+ 			ret = -EIO;
+ 			goto unmap;
+@@ -1393,7 +1393,7 @@ unmap:
+ 	if (src_mapped)
+ 		dma_unmap_sg(&ss_dev->pdev->dev, req_ctx->dma_src.sg, req_ctx->dma_src.nents, DMA_TO_DEVICE);
+ 	if (key_mapped)
+-		dma_unmap_single(&ss_dev->pdev->dev, key_dma, ctx->key_size, DMA_TO_DEVICE);
++		dma_unmap_single(&ss_dev->pdev->dev, key_dma, sizeof(ctx->key), DMA_TO_DEVICE);
+ 	if (md_mapped)
+ 		dma_unmap_single(&ss_dev->pdev->dev, md_dma, ctx->md_size, DMA_TO_DEVICE);
+ 

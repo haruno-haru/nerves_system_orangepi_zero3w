@@ -13,3 +13,5 @@
 1013-sunxi-ce-v5-fix-hash-dma-and-errors.patch
 1014-sunxi-ce-v5-inplace-dma-and-safe-registration.patch
 1015-sunxi-ce-fix-streaming-hash-tail-and-sg.patch
+1016-sunxi-ce-v5-fix-hmac-key-dma-and-padding.patch
+1017-sunxi-g2d-fix-unload-dangling-dma-mask-and-cleanup.patch

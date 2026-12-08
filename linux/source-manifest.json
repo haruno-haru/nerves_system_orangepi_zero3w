@@ -178,6 +178,16 @@
       "name": "1015-sunxi-ce-fix-streaming-hash-tail-and-sg.patch",
       "sha256": "6cd5a242f968fd93feb8b6065e65b400798aa6a9107b0f9681796b212287463f",
       "size": 5259
+    },
+    {
+      "name": "1016-sunxi-ce-v5-fix-hmac-key-dma-and-padding.patch",
+      "sha256": "bda60238dc112caf053b8345cfa1894cda5bd50f3b18d321960217b2cb4bd608",
+      "size": 2497
+    },
+    {
+      "name": "1017-sunxi-g2d-fix-unload-dangling-dma-mask-and-cleanup.patch",
+      "sha256": "e75be086e6ca77e7615f35eeacf6db13e720c5fa41b06a8da31a8e7d8e91f5b2",
+      "size": 2316
     }
   ]
 }
