@@ -12,3 +12,4 @@
 1012-sunxi-ce-initialize-hardware-before-irq.patch
 1013-sunxi-ce-v5-fix-hash-dma-and-errors.patch
 1014-sunxi-ce-v5-inplace-dma-and-safe-registration.patch
+1015-sunxi-ce-fix-streaming-hash-tail-and-sg.patch

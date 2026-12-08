@@ -173,6 +173,11 @@
       "name": "1014-sunxi-ce-v5-inplace-dma-and-safe-registration.patch",
       "sha256": "f658320824b6d05a1ad8597fb4a2abdc807d065ad91f4f80c6ffb105ea6ea841",
       "size": 5082
+    },
+    {
+      "name": "1015-sunxi-ce-fix-streaming-hash-tail-and-sg.patch",
+      "sha256": "6cd5a242f968fd93feb8b6065e65b400798aa6a9107b0f9681796b212287463f",
+      "size": 5259
     }
   ]
 }

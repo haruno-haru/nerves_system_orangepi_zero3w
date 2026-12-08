@@ -1,0 +1,159 @@
+From: haruno-haru <haru@haruno.moe>
+Subject: [PATCH] crypto: sunxi-ce: fix streaming hash tail copy and SG bounds
+
+When ss_hash_save_tail combines a carried-over partial tail with a new
+update chunk into ctx->update_buf, copy the new tail directly from
+ctx->update_buf instead of indexing negatively before a smaller scratch
+buffer whenever the combined tail exceeds the incoming chunk size.
+
+Also clear ctx->update_buf on update_sg allocation failure, avoid
+mutating shared tfm->ctx in ss_hash_init, and bound non-final v5
+hash scatterlist setup by hw_len so multi-SG tails cannot underflow
+the final scatter entry length.
+
+diff --git a/bsp/drivers/ce/sunxi_ce.c b/bsp/drivers/ce/sunxi_ce.c
+index f3d2b60..623b58f 100644
+--- a/bsp/drivers/ce/sunxi_ce.c
++++ b/bsp/drivers/ce/sunxi_ce.c
+@@ -560,27 +560,31 @@ static int sunxi_ss_cra_hash_init(struct crypto_tfm *tfm)
+ static int ss_hash_init(struct ahash_request *req, int type, int size, char *iv)
+ {
+ 	ss_aes_req_ctx_t *req_ctx = ahash_request_ctx(req);
+-	ss_hash_ctx_t *ctx = crypto_ahash_ctx(crypto_ahash_reqtfm(req));
++	ss_hash_ctx_t *tfm_ctx = crypto_ahash_ctx(crypto_ahash_reqtfm(req));
++	ss_hash_ctx_t *ctx;
+ 
+ 	SS_DBG("Method: %d\n", type);
+ 
+ 	memset(req_ctx, 0, sizeof(ss_aes_req_ctx_t));
+ 	req_ctx->type = type;
+ 
++	ctx = kzalloc(sizeof(*ctx), GFP_KERNEL);
++	if (!ctx) {
++		SS_ERR("Failed to allocate context for request\n");
++		return -ENOMEM;
++	}
++
++	memcpy(ctx, tfm_ctx, sizeof(*ctx));
+ 	ctx->md_size = size;
+ 	memcpy(ctx->md, iv, size);
+-
+ 	ctx->cnt = 0;
+ 	ctx->npackets = 0;
++	ctx->tail_len = 0;
+ 	memset(ctx->pad, 0, SS_HASH_PAD_SIZE);
++	ctx->update_buf = NULL;
++	ctx->update_sg = NULL;
+ 
+-	req_ctx->ctx = kzalloc(sizeof(*ctx), GFP_KERNEL);
+-	if (!req_ctx->ctx) {
+-		SS_ERR("Failed to allocate context for request\n");
+-		return -ENOMEM;
+-	}
+-
+-	memcpy(req_ctx->ctx, ctx, sizeof(*ctx));
++	req_ctx->ctx = ctx;
+ 
+ 	return 0;
+ }
+diff --git a/bsp/drivers/ce/sunxi_ce_proc_comm.c b/bsp/drivers/ce/sunxi_ce_proc_comm.c
+index d1ba05d..c243c41 100644
+--- a/bsp/drivers/ce/sunxi_ce_proc_comm.c
++++ b/bsp/drivers/ce/sunxi_ce_proc_comm.c
+@@ -273,6 +273,7 @@ static int ss_hash_create_data_buf(struct ahash_request *req, int padlen)
+ 	if (!ctx->update_sg) {
+ 		SS_ERR("Fail to kmalloc scatterlist\n");
+ 		kfree(ctx->update_buf);
++		ctx->update_buf = NULL;
+ 		return -ENOMEM;
+ 	}
+ 
+@@ -315,7 +316,11 @@ static int ss_hash_adjust_update_data(struct ahash_request *req)
+ 	memcpy(ctx->update_buf, ctx->pad, padlen);
+ 	memset(ctx->pad, 0, padlen);
+ 
+-	sg_cnt = ss_sg_cnt(req->src, req->nbytes);
++	sg_cnt = sg_nents_for_len(req->src, req->nbytes);
++	if (sg_cnt < 0) {
++		ss_hash_destroy_data_buf(req);
++		return -EINVAL;
++	}
+ 	sg_copy_to_buffer(req->src, sg_cnt, ctx->update_buf + padlen, req->nbytes);
+ 
+ 	sg_init_one(ctx->update_sg, ctx->update_buf, req->nbytes + padlen);
+@@ -389,6 +394,13 @@ static int ss_hash_save_tail(struct ahash_request *req)
+ #endif
+ 	}
+ 
++#ifndef HMAC_DATA_RREPROCE_ENABLE
++	if (ctx->update_buf) {
++		memcpy(ctx->pad, ctx->update_buf + req->nbytes - taillen, taillen);
++		return err;
++	}
++#endif
++
+ 	buf = kmalloc(req->nbytes - padlen, GFP_KERNEL);
+ 	if (!buf) {
+ 		SS_ERR("Fail to kmalloc(%d)\n", req->nbytes - padlen);
+@@ -396,7 +408,12 @@ static int ss_hash_save_tail(struct ahash_request *req)
+ 		goto err0;
+ 	}
+ 
+-	sg_cnt = ss_sg_cnt(req->src, req->nbytes - padlen);
++	sg_cnt = sg_nents_for_len(req->src, req->nbytes - padlen);
++	if (sg_cnt < 0) {
++		kfree(buf);
++		err = -EINVAL;
++		goto err0;
++	}
+ 	sg_copy_to_buffer(req->src, sg_cnt, buf, req->nbytes - padlen); /* copy data from req->src to buf */
+ 	memcpy(ctx->pad, buf + req->nbytes - padlen - taillen, taillen);
+ 
+diff --git a/bsp/drivers/ce/v5/sunxi_ce_proc.c b/bsp/drivers/ce/v5/sunxi_ce_proc.c
+index 8f5b4f4..2882bcd 100644
+--- a/bsp/drivers/ce/v5/sunxi_ce_proc.c
++++ b/bsp/drivers/ce/v5/sunxi_ce_proc.c
+@@ -1319,13 +1319,37 @@ u32 ss_hash_start(ss_hash_ctx_t *ctx, ss_aes_req_ctx_t *req_ctx, u32 len, u32 la
+ 	}
+ 
+ 	/* Prepare the src scatterlist */
+-	req_ctx->dma_src.nents = ss_sg_cnt(req_ctx->dma_src.sg, len);
+-	if (!dma_map_sg(&ss_dev->pdev->dev, req_ctx->dma_src.sg, req_ctx->dma_src.nents, DMA_TO_DEVICE)) {
+-		ret = -EIO;
+-		goto unmap;
++	if (last == 0) {
++		u32 hw_len = len - (len % blk_size);
++
++		req_ctx->dma_src.nents = sg_nents_for_len(req_ctx->dma_src.sg, hw_len);
++		if (req_ctx->dma_src.nents <= 0) {
++			ret = -EINVAL;
++			goto unmap;
++		}
++		if (!dma_map_sg(&ss_dev->pdev->dev, req_ctx->dma_src.sg,
++				req_ctx->dma_src.nents, DMA_TO_DEVICE)) {
++			ret = -EIO;
++			goto unmap;
++		}
++		src_mapped = true;
++		ret = ss_sg_config_len(task->ce_sg, &req_ctx->dma_src, req_ctx->type, 0,
++				0, 1, SRC_FLAG, hw_len);
++	} else {
++		req_ctx->dma_src.nents = ss_sg_cnt(req_ctx->dma_src.sg, len);
++		if (req_ctx->dma_src.nents <= 0) {
++			ret = -EINVAL;
++			goto unmap;
++		}
++		if (!dma_map_sg(&ss_dev->pdev->dev, req_ctx->dma_src.sg,
++				req_ctx->dma_src.nents, DMA_TO_DEVICE)) {
++			ret = -EIO;
++			goto unmap;
++		}
++		src_mapped = true;
++		ret = ss_sg_config(task->ce_sg, &req_ctx->dma_src, req_ctx->type, 0,
++				len % blk_size, 1, SRC_FLAG);
+ 	}
+-	src_mapped = true;
+-	ret = ss_sg_config(task->ce_sg, &req_ctx->dma_src, req_ctx->type, 0, len % blk_size, 1, SRC_FLAG);
+ 	if (ret < 0)
+ 		goto unmap;
+ 
