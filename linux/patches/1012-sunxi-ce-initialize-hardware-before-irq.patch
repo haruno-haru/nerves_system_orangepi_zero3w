@@ -1,0 +1,103 @@
+From: haruno-haru <haru@haruno.moe>
+Subject: [PATCH] crypto: sunxi-ce: initialize lock, completions and clocks before IRQ
+
+Initialize ss_dev->lock and every flow completion in probe, and complete
+clock/reset initialization before calling request_irq so a stale interrupt
+cannot dereference an uninitialized wait queue or touch unclocked registers.
+Unmap MMIO if IRQ lookup fails, and free the IRQ before disabling clocks and
+unmapping MMIO during error unwind and device removal.
+
+--- a/bsp/drivers/ce/sunxi_ce.c
++++ b/bsp/drivers/ce/sunxi_ce.c
+@@ -1039,7 +1039,6 @@ static struct sunxi_crypto_tmp sunxi_ss_algs_hash[] = {
+ /* Requeset the resource: IRQ, mem */
+ static int sunxi_ss_res_request(struct platform_device *pdev)
+ {
+-	int ret = 0;
+ 	struct device_node *pnode = pdev->dev.of_node;
+ 	sunxi_ce_cdev_t *sss = platform_get_drvdata(pdev);
+ #ifdef SS_SUPPORT_CE_V1
+@@ -1056,10 +1055,17 @@ static int sunxi_ss_res_request(struct platform_device *pdev)
+ 	sss->irq = irq_of_parse_and_map(pnode, SS_RES_INDEX);
+ 	if (sss->irq == 0) {
+ 		SS_ERR("Failed to get the SS IRQ.\n");
++		iounmap(sss->base_addr);
++		sss->base_addr = NULL;
+ 		return -EINVAL;
+ 	}
+ 
+-	ret = request_irq(sss->irq,
++	return 0;
++}
++
++static int sunxi_ss_irq_request(sunxi_ce_cdev_t *sss)
++{
++	int ret = request_irq(sss->irq,
+ 			sunxi_ss_irq_handler, 0, sss->dev_name, sss);
+ 	if (ret != 0) {
+ 		SS_ERR("Cannot request IRQ\n");
+@@ -1069,12 +1075,11 @@ static int sunxi_ss_res_request(struct platform_device *pdev)
+ 	return 0;
+ }
+ 
+-/* Release the resource: IRQ, mem */
++/* Release the resource: mem */
+ static int sunxi_ss_res_release(sunxi_ce_cdev_t *sss)
+ {
+-	free_irq(sss->irq, sss);
+-
+ 	iounmap(sss->base_addr);
++	sss->base_addr = NULL;
+ 	return 0;
+ }
+ 
+@@ -1451,12 +1456,16 @@ static void sunxi_ss_sysfs_remove(struct platform_device *_pdev)
+ static int sunxi_ss_probe(struct platform_device *pdev)
+ {
+ 	int err = 0;
++	int i;
+ 
+ 	ss_dev = devm_kzalloc(&pdev->dev, sizeof(*ss_dev), GFP_KERNEL);
+ 	if (!ss_dev) {
+ 		SS_ERR("Unable to allocate sunxi_ce_cdev_t\n");
+ 		return -ENOMEM;
+ 	}
++	spin_lock_init(&ss_dev->lock);
++	for (i = 0; i < SS_FLOW_NUM; i++)
++		init_completion(&ss_dev->flows[i].done);
+ 
+ #ifdef TASK_DMA_POOL
+ 	ss_dev->task_pool = dma_pool_create("task_pool", &pdev->dev,
+@@ -1513,10 +1522,14 @@ static int sunxi_ss_probe(struct platform_device *pdev)
+ 		goto err3;
+ 	}
+ 
++	err = sunxi_ss_irq_request(ss_dev);
++	if (err)
++		goto err4;
++
+ 	err = sunxi_ss_alg_register();
+ 	if (err) {
+ 		SS_ERR("sunxi_ss_alg_register() failed! return %d\n", err);
+-		goto err4;
++		goto err5;
+ 	}
+ 
+ 	sunxi_ss_sysfs_create(pdev);
+@@ -1524,6 +1537,8 @@ static int sunxi_ss_probe(struct platform_device *pdev)
+ 	SS_DBG("SS is inited, base 0x%px, irq %d!\n", ss_dev->base_addr, ss_dev->irq);
+ 	return 0;
+ 
++err5:
++	free_irq(ss_dev->irq, ss_dev);
+ err4:
+ 	sunxi_ss_hw_exit(ss_dev);
+ err3:
+@@ -1551,6 +1566,7 @@ static void sunxi_ss_remove(struct platform_device *pdev)
+ 	sunxi_ss_sysfs_remove(pdev);
+ 
+ 	sunxi_ss_alg_unregister();
++	free_irq(sss->irq, sss);
+ 	sunxi_ss_hw_exit(sss);
+ 	sunxi_ss_res_release(sss);
+ 

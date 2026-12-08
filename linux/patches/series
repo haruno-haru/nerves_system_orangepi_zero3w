@@ -9,3 +9,6 @@
 1009-sunxi-ce-v5-ctr-request-state.patch
 1010-sunxi-ce-v5-padding-dma-addresses.patch
 1011-sunxi-ce-v5-next-iv-dma-address.patch
+1012-sunxi-ce-initialize-hardware-before-irq.patch
+1013-sunxi-ce-v5-fix-hash-dma-and-errors.patch
+1014-sunxi-ce-v5-inplace-dma-and-safe-registration.patch

@@ -1,0 +1,133 @@
+From: haruno-haru <haru@haruno.moe>
+Subject: [PATCH] crypto: sunxi-ce: handle v5 in-place DMA and safe registration
+
+Map shared source/destination scatterlists once with DMA_BIDIRECTIONAL so
+in-place skcipher requests do not overwrite DMA addresses or corrupt unmap
+handles, and fail cleanly if dma_map_sg returns zero.
+
+Keep v5 algorithm priority at 50 (below generic 100 and ARM64 CE 300) so the
+sleeping vendor driver does not hijack generic or atomic kernel crypto users,
+while remaining explicitly selectable by ss-* driver name. Disable the broken
+vendor v5 GCM registration whose decrypt path dereferences sg_dma_address as
+a virtual pointer.
+
+--- a/bsp/drivers/ce/sunxi_ce_cdev.h
++++ b/bsp/drivers/ce/sunxi_ce_cdev.h
+@@ -127,7 +127,7 @@
+ 					IS_ENABLED(CONFIG_ARCH_SUN60IW3)
+ 
+ #define SS_SUPPORT_CE_V5		1
+-#define SS_GCM_MODE_ENABLE		1
++/* Vendor v5 AEAD decrypt dereferences sg_dma_address as a virtual pointer. */
+ #define SS_SCATTER_ENABLE		1
+ #define	TASK_DMA_POOL			1
+ #define SS_SHA_SWAP_PRE_ENABLE		1 /* The initial IV need to be converted. */
+@@ -269,7 +269,12 @@
+  */
+ #define SS_WAIT_TIME			10000
+ 
++#ifdef SS_SUPPORT_CE_V5
++/* Keep below generic (100) and ARM64 CE (300); bind ss-* explicitly for CE. */
++#define SS_ALG_PRIORITY			50
++#else
+ #define SS_ALG_PRIORITY			260
++#endif
+ 
+ #if IS_ENABLED(CONFIG_ARCH_SUN50IW9) || IS_ENABLED(CONFIG_ARCH_SUN50IW10)
+ #define WORD_ALGIN			(2)
+--- a/bsp/drivers/ce/v5/sunxi_ce_proc.c
++++ b/bsp/drivers/ce/v5/sunxi_ce_proc.c
+@@ -632,6 +632,10 @@ static int ss_aes_start(ss_aes_ctx_t *ctx, ss_aes_req_ctx_t *req_ctx, int len)
+ 	int src_len = len;
+ 	int align_size = 0;
+ 	bool ctr = CE_IS_AES_MODE(req_ctx->type, req_ctx->mode, CTR);
++	bool in_place = req_ctx->dma_src.sg == req_ctx->dma_dst.sg;
++	bool src_mapped = false;
++	bool dst_mapped = false;
++	u32 in_place_nents = 0;
+ 	u32 flow = ctx->comm.flow;
+ 	phys_addr_t phy_addr = 0;
+ 	dma_addr_t next_iv_dma = 0;
+@@ -719,16 +723,37 @@ static int ss_aes_start(ss_aes_ctx_t *ctx, ss_aes_req_ctx_t *req_ctx, int len)
+ 
+ 	align_size = ss_aes_align_size(req_ctx->type, req_ctx->mode);
+ 
+-	/* Prepare the src scatterlist */
++	/* Prepare the src and dst scatterlists */
+ 	req_ctx->dma_src.nents = ctr ? sg_nents_for_len(req_ctx->dma_src.sg, src_len) :
+ 		ss_sg_cnt(req_ctx->dma_src.sg, src_len);
+ 	if ((req_ctx->type == SS_METHOD_ECC)
+ 		|| ((req_ctx->type == SS_METHOD_RSA) &&
+ 			(req_ctx->mode == CE_RSA_OP_M_MUL)))
+ 		src_len = ss_sg_len(req_ctx->dma_src.sg, len);
++	req_ctx->dma_dst.nents = ctr ? sg_nents_for_len(req_ctx->dma_dst.sg, len) :
++		ss_sg_cnt(req_ctx->dma_dst.sg, len);
++	if (req_ctx->dma_src.nents <= 0 || req_ctx->dma_dst.nents <= 0) {
++		ret = -EINVAL;
++		goto unmap_iv;
++	}
++
++	if (in_place) {
++		in_place_nents = max(req_ctx->dma_src.nents, req_ctx->dma_dst.nents);
++		if (!dma_map_sg(&ss_dev->pdev->dev, req_ctx->dma_src.sg,
++				in_place_nents, DMA_BIDIRECTIONAL)) {
++			ret = -EIO;
++			goto unmap_iv;
++		}
++		src_mapped = true;
++	} else {
++		if (!dma_map_sg(&ss_dev->pdev->dev, req_ctx->dma_src.sg,
++				req_ctx->dma_src.nents, DMA_TO_DEVICE)) {
++			ret = -EIO;
++			goto unmap_iv;
++		}
++		src_mapped = true;
++	}
+ 
+-	dma_map_sg(&ss_dev->pdev->dev,
+-		req_ctx->dma_src.sg, req_ctx->dma_src.nents, DMA_TO_DEVICE);
+ 	ret = ss_sg_config_len(task->ce_sg, &req_ctx->dma_src,
+ 		req_ctx->type, req_ctx->mode, src_len%align_size, 0, SRC_FLAG,
+ 		ctr ? src_len : 0);
+@@ -739,11 +764,14 @@ static int ss_aes_start(ss_aes_ctx_t *ctx, ss_aes_req_ctx_t *req_ctx, int len)
+ 	if (ret < 0)
+ 		goto unmap_src;
+ 
+-	/* Prepare the dst scatterlist */
+-	req_ctx->dma_dst.nents = ctr ? sg_nents_for_len(req_ctx->dma_dst.sg, len) :
+-		ss_sg_cnt(req_ctx->dma_dst.sg, len);
+-	dma_map_sg(&ss_dev->pdev->dev,
+-		req_ctx->dma_dst.sg, req_ctx->dma_dst.nents, DMA_FROM_DEVICE);
++	if (!in_place) {
++		if (!dma_map_sg(&ss_dev->pdev->dev, req_ctx->dma_dst.sg,
++				req_ctx->dma_dst.nents, DMA_FROM_DEVICE)) {
++			ret = -EIO;
++			goto unmap_src;
++		}
++		dst_mapped = true;
++	}
+ 	ret = ss_sg_config_len(task->ce_sg, &req_ctx->dma_dst,
+ 		req_ctx->type, req_ctx->mode, len%align_size, 0, DST_FLAG,
+ 		ctr ? len : 0);
+@@ -804,14 +832,17 @@ unmap_dst:
+ 	/* Return DMA ownership before copying or freeing either padded tail. */
+ 	ss_aes_unmap_padding(task->ce_sg,
+ 		&req_ctx->dma_dst, req_ctx->mode, DMA_FROM_DEVICE, DST_FLAG);
+-	dma_unmap_sg(&ss_dev->pdev->dev,
+-		req_ctx->dma_dst.sg, req_ctx->dma_dst.nents, DMA_FROM_DEVICE);
++	if (dst_mapped)
++		dma_unmap_sg(&ss_dev->pdev->dev,
++			req_ctx->dma_dst.sg, req_ctx->dma_dst.nents, DMA_FROM_DEVICE);
+ unmap_src:
+ 	ss_irq_disable(flow);
+ 	ss_aes_unmap_padding(task->ce_sg,
+ 		&req_ctx->dma_src, req_ctx->mode, DMA_TO_DEVICE, SRC_FLAG);
+-	dma_unmap_sg(&ss_dev->pdev->dev,
+-		req_ctx->dma_src.sg, req_ctx->dma_src.nents, DMA_TO_DEVICE);
++	if (src_mapped)
++		dma_unmap_sg(&ss_dev->pdev->dev, req_ctx->dma_src.sg,
++			in_place ? in_place_nents : req_ctx->dma_src.nents,
++			in_place ? DMA_BIDIRECTIONAL : DMA_TO_DEVICE);
+ 	ss_aes_unpadding(task->ce_sg,
+ 		&req_ctx->dma_dst, req_ctx->mode, len % align_size, DST_FLAG);
+ 	ss_aes_unpadding(task->ce_sg,

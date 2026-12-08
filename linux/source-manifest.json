@@ -158,6 +158,21 @@
       "name": "1011-sunxi-ce-v5-next-iv-dma-address.patch",
       "sha256": "5ac30bf8e9061399d386da6b57d1bff47a3e288920ccdf2b2bb780699b7a45a1",
       "size": 2289
+    },
+    {
+      "name": "1012-sunxi-ce-initialize-hardware-before-irq.patch",
+      "sha256": "37430f16e5a1d18c9abc076b4a67a84f46e3a11974057f81217f95203fa8695d",
+      "size": 3079
+    },
+    {
+      "name": "1013-sunxi-ce-v5-fix-hash-dma-and-errors.patch",
+      "sha256": "8064f7852697d5662c1a3259ff7a5682d40e833ff4cd206bb2162d75c3fa0aec",
+      "size": 9833
+    },
+    {
+      "name": "1014-sunxi-ce-v5-inplace-dma-and-safe-registration.patch",
+      "sha256": "f658320824b6d05a1ad8597fb4a2abdc807d065ad91f4f80c6ffb105ea6ea841",
+      "size": 5082
     }
   ]
 }

@@ -1,0 +1,298 @@
+From: haruno-haru <haru@haruno.moe>
+Subject: [PATCH] crypto: sunxi-ce: fix v5 hash DMA handles and error propagation
+
+Initialize err in ss_hash_save_tail so first-block updates do not return
+uninitialized stack garbage, and propagate failures across ss_hash_final,
+ss_hash_finup and ss_hash_digest without leaking request contexts.
+
+In v5 ss_hash_start, program and unmap returned DMA handles for digest,
+state, HMAC key and task buffers with matching directions, skip unmapping
+unmapped HMAC keys on plain hashes, check dma_map_sg and ss_sg_config
+errors, and return -ETIMEDOUT instead of succeeding after a timeout.
+
+--- a/bsp/drivers/ce/sunxi_ce_proc_comm.c
++++ b/bsp/drivers/ce/sunxi_ce_proc_comm.c
+@@ -363,7 +363,7 @@ static int ss_hash_save_tail(struct ahash_request *req)
+ 	ss_aes_req_ctx_t *req_ctx = ahash_request_ctx(req);
+ 	ss_hash_ctx_t *ctx = req_ctx->ctx;
+ 	s32 padlen = ctx->tail_len;
+-	int err;
++	int err = 0;
+ 
+ 	if (ctx->tail_len) {
+ 		err = ss_hash_adjust_update_data(req);
+@@ -456,7 +456,9 @@ int ss_hash_update(struct ahash_request *req)
+ 
+ int ss_hash_final(struct ahash_request *req)
+ {
++	int ret = 0;
+ 	int pad_len = 0;
++	bool locked = false;
+ 	ss_aes_req_ctx_t *req_ctx = ahash_request_ctx(req);
+ 	ss_hash_ctx_t *ctx;
+ 	struct scatterlist last = {0}; /* make a sg struct for padding data. */
+@@ -467,6 +469,10 @@ int ss_hash_final(struct ahash_request *req)
+ 	}
+ 
+ 	ctx = req_ctx->ctx;
++	if (!ctx) {
++		SS_ERR("Invalid hash context.\n");
++		return -EINVAL;
++	}
+ 
+ 	if (!req->result) {
+ 		SS_ERR("Invalid result porinter.\n");
+@@ -492,7 +498,7 @@ int ss_hash_final(struct ahash_request *req)
+ 		sg_set_buf(&last, ctx->save_hmac_data, ctx->hmac_all_data_len);
+ 		SS_DBG("HMAC all data:\n");
+ 		ss_print_hex((s8 *)ctx->save_hmac_data, ctx->hmac_all_data_len, ctx->save_hmac_data);
+-		ss_hash_start(ctx, req_ctx, ctx->hmac_all_data_len, 1);
++		ret = (int)ss_hash_start(ctx, req_ctx, ctx->hmac_all_data_len, 1);
+ 		kfree(ctx->save_hmac_data);
+ 	} else
+ #endif
+@@ -502,12 +508,22 @@ int ss_hash_final(struct ahash_request *req)
+ 		ss_print_hex((s8 *)ctx->pad, pad_len, ctx->pad);
+ 
+ 		ss_dev_lock();
++		locked = true;
+ #ifdef SS_HASH_HW_PADDING_ALIGN_CASE
+ 		if (ctx->tail_len == 0)
+-			ss_hash_start(ctx, req_ctx, pad_len, 0);
++			ret = (int)ss_hash_start(ctx, req_ctx, pad_len, 0);
+ 		else
+ #endif
+-			ss_hash_start(ctx, req_ctx, pad_len, 1);
++			ret = (int)ss_hash_start(ctx, req_ctx, pad_len, 1);
++	}
++
++	if (ret < 0) {
++		ss_ctrl_stop();
++		if (locked)
++			ss_dev_unlock();
++		kfree(ctx);
++		req_ctx->ctx = NULL;
++		return ret;
+ 	}
+ 
+ 	ss_sha_final();
+@@ -533,34 +549,46 @@ int ss_hash_final(struct ahash_request *req)
+ 
+ 	ss_md_get(req->result, ctx->md, ctx->md_size);
+ 	ss_ctrl_stop();
+-	ss_dev_unlock();
++	if (locked)
++		ss_dev_unlock();
+ 
+ #ifdef SS_SHA_SWAP_FINAL_ENABLE
+ 	if (req_ctx->type != SS_METHOD_MD5)
+ 		ss_hash_swap(req->result, ctx->md_size);
+ #endif
+ 
+-	if (ctx)
+-		kfree(ctx);
++	kfree(ctx);
++	req_ctx->ctx = NULL;
+ 
+ 	return 0;
+ }
+ 
+ int ss_hash_finup(struct ahash_request *req)
+ {
+-	ss_hash_update(req);
++	int ret = ss_hash_update(req);
++
++	if (ret) {
++		ss_aes_req_ctx_t *req_ctx = ahash_request_ctx(req);
++
++		kfree(req_ctx->ctx);
++		req_ctx->ctx = NULL;
++		return ret;
++	}
+ 	return ss_hash_final(req);
+ }
+ 
+ int ss_hash_digest(struct ahash_request *req)
+ {
++	int ret;
++
+ #if LINUX_VERSION_CODE < KERNEL_VERSION(6, 12, 0)
+-	crypto_ahash_reqtfm(req)->init(req);
++	ret = crypto_ahash_reqtfm(req)->init(req);
+ #else
+-	crypto_ahash_init(req);
++	ret = crypto_ahash_init(req);
+ #endif
+-	ss_hash_update(req);
+-	return ss_hash_final(req);
++	if (ret)
++		return ret;
++	return ss_hash_finup(req);
+ }
+ 
+ #ifdef SS_TRNG_POSTPROCESS_ENABLE
+--- a/bsp/drivers/ce/v5/sunxi_ce_proc.c
++++ b/bsp/drivers/ce/v5/sunxi_ce_proc.c
+@@ -1197,6 +1197,15 @@ u32 ss_hash_start(ss_hash_ctx_t *ctx, ss_aes_req_ctx_t *req_ctx, u32 len, u32 la
+ 	u32 blk_size = ss_hash_blk_size(req_ctx->type);
+ 	char *digest = NULL;
+ 	phys_addr_t phy_addr = 0;
++	dma_addr_t md_dma = 0;
++	dma_addr_t key_dma = 0;
++	dma_addr_t digest_dma = 0;
++	dma_addr_t task_dma = 0;
++	bool md_mapped = false;
++	bool key_mapped = false;
++	bool src_mapped = false;
++	bool digest_mapped = false;
++	bool task_mapped = false;
+ 	ce_new_task_desc_t *task = (ce_new_task_desc_t *)&ss_dev->flows[flow].task;
+ #ifdef SS_TOTAL_DATALEN_ENABLE
+ 	u64 total_data_len;
+@@ -1233,16 +1242,28 @@ u32 ss_hash_start(ss_hash_ctx_t *ctx, ss_aes_req_ctx_t *req_ctx, u32 len, u32 la
+ 	SS_DBG("Task addr, vir = 0x%px, phy = 0x%pa\n", task, &phy_addr);
+ 
+ 	ss_hash_iv_set(ctx->md, ctx->md_size, task);
+-	if (ctx->npackets++)
++	if (ctx->npackets)
+ 		ss_hash_iv_mode_set(1, task);
+ 
+-	dma_map_single(&ss_dev->pdev->dev, ctx->md, ctx->md_size, DMA_TO_DEVICE);
++	md_dma = dma_map_single(&ss_dev->pdev->dev, ctx->md, ctx->md_size, DMA_TO_DEVICE);
++	if (dma_mapping_error(&ss_dev->pdev->dev, md_dma)) {
++		ret = -EIO;
++		goto unmap;
++	}
++	md_mapped = true;
++	ce_task_addr_set(0, md_dma, task->iv_addr);
+ 
+ #ifdef SS_HMAC_ENABLE
+ 	if (CE_METHOD_IS_HMAC(req_ctx->type)) {
+ 		/* hamc_hash set key operation same as rng */
+ 		ss_rng_key_set(ctx->key, ctx->key_size, task);
+-		dma_map_single(&ss_dev->pdev->dev, ctx->key, ctx->key_size, DMA_TO_DEVICE);
++		key_dma = dma_map_single(&ss_dev->pdev->dev, ctx->key, ctx->key_size, DMA_TO_DEVICE);
++		if (dma_mapping_error(&ss_dev->pdev->dev, key_dma)) {
++			ret = -EIO;
++			goto unmap;
++		}
++		key_mapped = true;
++		ce_task_addr_set(0, key_dma, task->key_addr);
+ 		ctx->comm.flags &= ~SS_FLAG_NEW_KEY;
+ 		phy_addr = virt_to_phys(ctx->key);
+ 		SS_DBG("key addr, vir = 0x%px, phy = 0x%pa\n", ctx->key, &phy_addr);
+@@ -1268,8 +1289,14 @@ u32 ss_hash_start(ss_hash_ctx_t *ctx, ss_aes_req_ctx_t *req_ctx, u32 len, u32 la
+ 
+ 	/* Prepare the src scatterlist */
+ 	req_ctx->dma_src.nents = ss_sg_cnt(req_ctx->dma_src.sg, len);
+-	dma_map_sg(&ss_dev->pdev->dev, req_ctx->dma_src.sg, req_ctx->dma_src.nents, DMA_TO_DEVICE);
+-	ss_sg_config(task->ce_sg, &req_ctx->dma_src, req_ctx->type, 0, len % blk_size, 1, SRC_FLAG);
++	if (!dma_map_sg(&ss_dev->pdev->dev, req_ctx->dma_src.sg, req_ctx->dma_src.nents, DMA_TO_DEVICE)) {
++		ret = -EIO;
++		goto unmap;
++	}
++	src_mapped = true;
++	ret = ss_sg_config(task->ce_sg, &req_ctx->dma_src, req_ctx->type, 0, len % blk_size, 1, SRC_FLAG);
++	if (ret < 0)
++		goto unmap;
+ 
+ #ifdef SS_HASH_HW_PADDING
+ 	if (last == 1) {
+@@ -1286,24 +1313,33 @@ u32 ss_hash_start(ss_hash_ctx_t *ctx, ss_aes_req_ctx_t *req_ctx, u32 len, u32 la
+ #endif
+ 
+ 	/* Prepare the dst scatterlist */
+-	ce_task_addr_set(digest, 0, task->ce_sg[0].dst_addr);
++	digest_dma = dma_map_single(&ss_dev->pdev->dev, digest, SHA512_DIGEST_SIZE, DMA_FROM_DEVICE);
++	if (dma_mapping_error(&ss_dev->pdev->dev, digest_dma)) {
++		ret = -EIO;
++		goto unmap;
++	}
++	digest_mapped = true;
++	ce_task_addr_set(0, digest_dma, task->ce_sg[0].dst_addr);
+ 	task->ce_sg[0].dst_len = ctx->md_size;
+ 
+ 	if (last == 1) {
+-		ctx->npackets = 0;  /* restart count npackets */
+ 		if (req_ctx->type == SS_METHOD_SHA224)
+ 			task->ce_sg[0].dst_len  = SHA224_DIGEST_SIZE;
+ 		if (req_ctx->type == SS_METHOD_SHA384)
+ 			task->ce_sg[0].dst_len  = SHA384_DIGEST_SIZE;
+ 	}
+ 
+-	dma_map_single(&ss_dev->pdev->dev, digest, SHA512_DIGEST_SIZE, DMA_FROM_DEVICE);
+ 	phy_addr = virt_to_phys(digest);
+ 	SS_DBG("digest addr, vir = 0x%px, phy = 0x%pa\n", digest, &phy_addr);
+ 
+ 	/* Start CE controller. */
+ 	init_completion(&ss_dev->flows[flow].done);
+-	dma_map_single(&ss_dev->pdev->dev, task, sizeof(ce_new_task_desc_t), DMA_TO_DEVICE);
++	task_dma = dma_map_single(&ss_dev->pdev->dev, task, sizeof(ce_new_task_desc_t), DMA_TO_DEVICE);
++	if (dma_mapping_error(&ss_dev->pdev->dev, task_dma)) {
++		ret = -EIO;
++		goto unmap;
++	}
++	task_mapped = true;
+ 
+ 	ce_print_new_task_desc(task);
+ 	SS_DBG("Before CE, COMM_CTL: 0x%08x, ICR: 0x%08x\n", task->comm_ctl, ss_reg_rd(CE_REG_ICR));
+@@ -1315,24 +1351,30 @@ u32 ss_hash_start(ss_hash_ctx_t *ctx, ss_aes_req_ctx_t *req_ctx, u32 len, u32 la
+ 		ss_reset();
+ 		ret = -ETIMEDOUT;
+ 	}
+-	ss_irq_disable(flow);
+ 
+-	dma_unmap_single(&ss_dev->pdev->dev, virt_to_phys(task), sizeof(ce_new_task_desc_t), DMA_TO_DEVICE);
+-	dma_unmap_single(&ss_dev->pdev->dev, virt_to_phys(digest), SHA512_DIGEST_SIZE, DMA_FROM_DEVICE);
+-	dma_unmap_sg(&ss_dev->pdev->dev, req_ctx->dma_src.sg, req_ctx->dma_src.nents, DMA_TO_DEVICE);
+-	dma_unmap_single(&ss_dev->pdev->dev, virt_to_phys(ctx->key), ctx->key_size, DMA_FROM_DEVICE);
+-	dma_unmap_single(&ss_dev->pdev->dev, virt_to_phys(ctx->md), ctx->md_size, DMA_FROM_DEVICE);
++unmap:
++	ss_irq_disable(flow);
+ 
+-#ifdef SS_HASH_HW_PADDING
+-	if (last == 1) {
+-		ctx->cnt >>= 3;
+-	}
+-#endif
++	if (task_mapped)
++		dma_unmap_single(&ss_dev->pdev->dev, task_dma, sizeof(ce_new_task_desc_t), DMA_TO_DEVICE);
++	if (digest_mapped)
++		dma_unmap_single(&ss_dev->pdev->dev, digest_dma, SHA512_DIGEST_SIZE, DMA_FROM_DEVICE);
++	if (src_mapped)
++		dma_unmap_sg(&ss_dev->pdev->dev, req_ctx->dma_src.sg, req_ctx->dma_src.nents, DMA_TO_DEVICE);
++	if (key_mapped)
++		dma_unmap_single(&ss_dev->pdev->dev, key_dma, ctx->key_size, DMA_TO_DEVICE);
++	if (md_mapped)
++		dma_unmap_single(&ss_dev->pdev->dev, md_dma, ctx->md_size, DMA_TO_DEVICE);
+ 
+ 	SS_DBG("After CE, TSR: 0x%08x, ERR: 0x%08x\n", ss_reg_rd(CE_REG_TSR), ss_reg_rd(CE_REG_ERR));
+ 	SS_DBG("After CE, dst data:\n");
+ 	ss_print_hex(digest, SHA512_DIGEST_SIZE, digest);
+ 
++	if (ret < 0) {
++		kfree(digest);
++		return ret;
++	}
++
+ 	if (ss_flow_err(flow)) {
+ 		SS_ERR("CE return error: %d\n", ss_flow_err(flow));
+ 		kfree(digest);
+@@ -1342,6 +1384,17 @@ u32 ss_hash_start(ss_hash_ctx_t *ctx, ss_aes_req_ctx_t *req_ctx, u32 len, u32 la
+ 	/* Backup the MD to ctx->md. */
+ 	memcpy(ctx->md, digest, ctx->md_size);
+ 
++	if (last == 1)
++		ctx->npackets = 0;
++	else
++		ctx->npackets++;
++
++#ifdef SS_HASH_HW_PADDING
++	if (last == 1) {
++		ctx->cnt >>= 3;
++	}
++#endif
++
+ 	if (last == 0)
+ 		ctx->cnt += len;
+ 	kfree(digest);
