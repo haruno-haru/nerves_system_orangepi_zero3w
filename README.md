@@ -60,9 +60,15 @@ The original 0.0.1-dev bootstrap firmware uses captured kernel artifacts.
 Its import remains available with `scripts/import-baseline.py --bootstrap`.
 Keep a validated bootstrap image while testing the source-built system.
 
-This initial layout has one boot/root slot and persistent application data.
-It deliberately exposes no OTA upgrade task until rollback is implemented
-and tested. Use a spare microSD and keep the original bootable card.
+The current layout uses dual A/B firmware slots (`p1` 192 MiB FAT32 boot with
+`Image.{a,b}` and `sun60i-a733-orangepi-zero3w.{a,b}.dtb`, `p2` 512 MiB RootFS A,
+`p3` 512 MiB RootFS B, and `p4` expandable ext4 application data at `/root`),
+raw Nerves metadata at 1 MiB (`CONFIG_ENV_SIZE = 128 KiB`), atomic staged
+`upgrade.{a,b}` tasks, full `ops.fw` operations (`validate`, `revert`,
+`prevent-revert`, `factory-reset`, `status`, `expand`), and automatic single-attempt
+rollback in [boot/boot.cmd](boot/boot.cmd). Offline A/B firmware acceptance has
+passed; physical board boot and live OTA validation remain pending. Use a spare
+microSD and keep a known-good recovery card.
 
 
 Use `mix burn` or fwup to apply the `.fw` directly to the physical card. The
