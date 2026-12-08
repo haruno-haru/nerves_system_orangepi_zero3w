@@ -88,9 +88,14 @@ class BluetoothLifecycleTest(unittest.TestCase):
         self.fail(f"Missing event {text}")
 
     def run_case(self, mode="success", repeated_signal=False, launch_race=False,
-                 missing_hci=False, child_exit=False, pre_exec=False, wake_race=False):
+                 missing_hci=False, child_exit=False, pre_exec=False, wake_race=False,
+                 active_link=False):
         if missing_hci:
             (self.controllers / "hci2").unlink()
+        if active_link:
+            link = self.owned / "hci2:18"
+            link.mkdir()
+            (self.controllers / "hci2:18").symlink_to(link)
         body = self.lifecycle.replace("/proc/bluetooth/sleep/btwrite", str(self.wake))
         body = body.replace("/sys/class/bluetooth", str(self.controllers))
         if launch_race:
@@ -150,6 +155,9 @@ class BluetoothLifecycleTest(unittest.TestCase):
 
     def test_requested_shutdown_orders_poweroff_before_child_and_releases_wake(self):
         self.run_case()
+
+    def test_shutdown_with_active_hci_link_entry_still_powers_off_owned_controller(self):
+        self.run_case(active_link=True)
 
     def test_rejected_command_exit_zero_still_detaches_and_releases_wake(self):
         self.run_case(mode="rejected")

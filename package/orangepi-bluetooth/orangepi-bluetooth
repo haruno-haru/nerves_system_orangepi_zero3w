@@ -50,6 +50,13 @@ exec 9>/run/orangepi-bluetooth.lock
 flock -n 9 || fail "another helper owns ttyS1"
 for entry in /sys/class/bluetooth/hci*; do
     [ -e "$entry" ] || continue
+    case "${entry##*/}" in
+        hci[0-9]*)
+            candidate=${entry##*/hci}
+            case "$candidate" in ''|*[!0-9]*) continue ;; esac
+            ;;
+        *) continue ;;
+    esac
     case "$(readlink -f "$entry")" in
         */ttyS1/*) fail "ttyS1 already has an HCI controller" ;;
     esac
@@ -79,10 +86,17 @@ power_off_owned() {
     controller=
     for entry in /sys/class/bluetooth/hci*; do
         [ -e "$entry" ] || continue
+        case "${entry##*/}" in
+            hci[0-9]*)
+                candidate=${entry##*/hci}
+                case "$candidate" in ''|*[!0-9]*) continue ;; esac
+                ;;
+            *) continue ;;
+        esac
         case "$(readlink -f "$entry")" in
             */ttyS1/*)
                 [ -z "$controller" ] || return 1
-                controller=${entry##*/hci}
+                controller=$candidate
                 ;;
         esac
     done
