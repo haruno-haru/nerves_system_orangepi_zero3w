@@ -1,0 +1,81 @@
+From: haruno-haru <haru@haruno.moe>
+Subject: [PATCH] drm/sunxi: fix DE352 CDC output CSC pixel format and CSC2 output range
+
+On Allwinner A733 (DE352), vch0_cdc sets support_csc=true and runs a
+3D LUT in RGB space (cdc_lut_ptr_r) for RGB inputs such as SDR-to-HDR10
+and SDR-to-WCG conversion on the primary plane, followed by priv->ocsc
+to convert the LUT output into the CRTC output format (for example,
+HDMI HDR10 YUV422 BT.2020 limited range).
+
+de_cdc_apply() initializes ocsc_in by copying out_info, then updates
+ocsc_in.px_fmt_space only for the HDR10-to-SDR YUV branch. For RGB
+inputs, ocsc_in.px_fmt_space stays DE_FORMAT_SPACE_YUV, so priv->ocsc
+sees identical input and output formats and programs a bypass matrix.
+Downstream de_frontend_apply() then copies out_info into icsc_info,
+causing vch0_csc to also bypass, sending raw RGB over HDMI YUV422
+(rendering white as bright magenta and black as dark green). The
+non-HDR102SDR YUV branch similarly omits ocsc_in.px_fmt_space = YUV.
+
+Additionally, de_csc2_coeff_calc() computes out_r from
+in_info->color_range instead of out_info->color_range, selecting the
+full-range YCbCr matrix when converting full-range RGB into
+limited-range HDMI YUV422, and omits the in_r*6 offset when indexing
+rgb2yuv_17bit_fp.
+
+Fix ocsc_in format and range in all de_cdc_apply() branches and compute
+out_r from out_info->color_range in de_csc2_coeff_calc().
+
+Signed-off-by: haruno-haru <haru@haruno.moe>
+---
+diff --git a/bsp/drivers/drm/sunxi_device/hardware/lowlevel_de/cdc/de_cdc.c b/bsp/drivers/drm/sunxi_device/hardware/lowlevel_de/cdc/de_cdc.c
+index 77583c0..31c10a5 100644
+--- a/bsp/drivers/drm/sunxi_device/hardware/lowlevel_de/cdc/de_cdc.c
++++ b/bsp/drivers/drm/sunxi_device/hardware/lowlevel_de/cdc/de_cdc.c
+@@ -373,6 +373,8 @@ s32 de_cdc_apply(struct de_cdc_handle *hdl,
+ 					icsc_out.px_fmt_space = DE_FORMAT_SPACE_RGB;
+ 					icsc_out.color_space = in_info->color_space;
+ 					icsc_out.color_range = in_info->color_range;
++					ocsc_in.color_range = DE_COLOR_RANGE_0_255;
++					ocsc_in.px_fmt_space = DE_FORMAT_SPACE_RGB;
+ 				} else if (in_info->px_fmt_space == DE_FORMAT_SPACE_YUV) {
+ 					icsc_out.px_fmt_space = DE_FORMAT_SPACE_RGB;
+ 					icsc_out.color_range = DE_COLOR_RANGE_0_255;
+@@ -394,6 +396,8 @@ s32 de_cdc_apply(struct de_cdc_handle *hdl,
+ 					icsc_out.px_fmt_space = DE_FORMAT_SPACE_RGB;
+ 					icsc_out.color_space = in_info->color_space;
+ 					icsc_out.color_range = in_info->color_range;
++					ocsc_in.color_range = DE_COLOR_RANGE_0_255;
++					ocsc_in.px_fmt_space = DE_FORMAT_SPACE_RGB;
+ 				} else if (in_info->px_fmt_space == DE_FORMAT_SPACE_YUV) {
+ 					icsc_out.px_fmt_space = DE_FORMAT_SPACE_YUV;
+ 					icsc_out.color_range = DE_COLOR_RANGE_16_235;
+@@ -403,6 +407,7 @@ s32 de_cdc_apply(struct de_cdc_handle *hdl,
+ 					else
+ 						icsc_out.color_space = in_info->color_space;
+ 					ocsc_in.color_range = DE_COLOR_RANGE_16_235;
++					ocsc_in.px_fmt_space = DE_FORMAT_SPACE_YUV;
+ 				} else {
+ 					DRM_ERROR("px_fmt_space %d no support",
+ 						   in_info->px_fmt_space);
+diff --git a/bsp/drivers/drm/sunxi_device/hardware/lowlevel_de/csc/de_csc.c b/bsp/drivers/drm/sunxi_device/hardware/lowlevel_de/csc/de_csc.c
+index dc2a92b..ab81c10 100644
+--- a/bsp/drivers/drm/sunxi_device/hardware/lowlevel_de/csc/de_csc.c
++++ b/bsp/drivers/drm/sunxi_device/hardware/lowlevel_de/csc/de_csc.c
+@@ -742,7 +742,7 @@ static int de_csc2_coeff_calc(const struct de_csc_info *in_info, const struct de
+ 
+ 	in_r = in_info->color_range == DE_COLOR_RANGE_16_235 ? 1 : 0;
+ 	in_m = get_csc2_mod_idx(in_info->color_space);
+-	out_r = in_info->color_range == DE_COLOR_RANGE_16_235 ? 1 : 0;
++	out_r = out_info->color_range == DE_COLOR_RANGE_16_235 ? 1 : 0;
+ 	out_m = get_csc2_mod_idx(out_info->color_space);
+ 	cs_index = get_csc2_color_space_index(in_info->color_space, out_info->color_space);
+ 
+@@ -752,7 +752,7 @@ static int de_csc2_coeff_calc(const struct de_csc_info *in_info, const struct de
+ 				mat[mat_num] = rgb2rgb_17bit_fp[cs_index];
+ 				mat_num++;
+ 			}
+-			mat[mat_num] = rgb2yuv_17bit_fp[out_r * 3 + out_m];
++			mat[mat_num] = rgb2yuv_17bit_fp[in_r * 6 + out_r * 3 + out_m];
+ 			mat_num++;
+ 		} else {/* (r2r)(color space) + (r2r)(color range) */
+ 			if (cs_index != -1) {
