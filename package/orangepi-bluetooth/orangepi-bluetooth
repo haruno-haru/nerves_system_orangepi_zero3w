@@ -102,31 +102,29 @@ power_off_owned() {
     done
     case "$controller" in ''|*[!0-9]*) return 1 ;; esac
     child_attached || return 1
-    if response=$(timeout -s TERM -k 1 5 btmgmt --index "$controller" power off 2>&1); then
-        case "$response" in
-            "hci$controller Set Powered complete, settings: "*)
-                settings=${response#*settings: }
-                case " $settings " in
-                    *" powered "*) ;;
-                    *)
-                        echo "orangepi-bluetooth: management reports hci$controller powered off; waiting for controller close"
-                        child_attached || return 1
-                        case "$(readlink -f "/sys/class/bluetooth/hci$controller")" in
-                            */ttyS1/*) ;;
-                            *) return 1 ;;
-                        esac
-                        # HCIDEVDOWN serializes with the kernel's pending reset/close.
-                        if close_response=$(timeout -s TERM -k 1 5 hciconfig "hci$controller" down 2>&1) &&
-                            child_attached; then
-                            echo "orangepi-bluetooth: hci$controller controller close completed before UART detach"
-                            return 0
-                        fi
-                        echo "orangepi-bluetooth: hci$controller controller close was not confirmed: $close_response" >&2
-                        return 1
-                        ;;
-                esac
-                ;;
-        esac
+    if response=$(timeout -s TERM -k 1 5 btmgmt --index "$controller" power off 9>&- 2>&1); then
+        if printf '%s\n' "$response" | awk -v prefix="hci$controller Set Powered complete, settings: " '
+            index($0, prefix) == 1 {
+                settings = " " substr($0, length(prefix) + 1) " "
+                ok = (index(settings, " powered ") == 0) ? 1 : 0
+            }
+            END { exit(ok ? 0 : 1) }
+        ' 9>&-; then
+            echo "orangepi-bluetooth: management reports hci$controller powered off; waiting for controller close"
+            child_attached || return 1
+            case "$(readlink -f "/sys/class/bluetooth/hci$controller")" in
+                */ttyS1/*) ;;
+                *) return 1 ;;
+            esac
+            # HCIDEVDOWN serializes with the kernel's pending reset/close.
+            if close_response=$(timeout -s TERM -k 1 5 hciconfig "hci$controller" down 9>&- 2>&1) &&
+                child_attached; then
+                echo "orangepi-bluetooth: hci$controller controller close completed before UART detach"
+                return 0
+            fi
+            echo "orangepi-bluetooth: hci$controller controller close was not confirmed: $close_response" >&2
+            return 1
+        fi
     fi
     echo "orangepi-bluetooth: hci$controller power-off was not confirmed: $response" >&2
     return 1
@@ -156,8 +154,8 @@ trap 'shutdown_requested=1; exit 129' HUP
 trap 'shutdown_requested=1; exit 130' INT
 trap 'shutdown_requested=1; exit 143' TERM
 
-modprobe hci_uart
-modprobe aic8800_btlpm
+modprobe hci_uart 9>&-
+modprobe aic8800_btlpm 9>&-
 [ -w /proc/bluetooth/sleep/btwrite ] || fail "missing AIC Bluetooth wake interface"
 if [ "$soft" = 1 ]; then
     printf '0\n' > "$radio/soft"
@@ -168,7 +166,7 @@ printf '1\n' > /proc/bluetooth/sleep/btwrite
 echo "orangepi-bluetooth: attaching ttyS1; send TERM to this helper and allow 15 seconds to detach"
 echo "orangepi-bluetooth: cleanup releases BT_WAKE; Bluetooth stays unblocked and modules stay loaded"
 child_launching=1
-hciattach -n -s 1500000 /dev/ttyS1 any 1500000 flow nosleep &
+hciattach -n -s 1500000 /dev/ttyS1 any 1500000 flow nosleep 9>&- &
 child=$!
 child_owned || :
 child_launching=0
