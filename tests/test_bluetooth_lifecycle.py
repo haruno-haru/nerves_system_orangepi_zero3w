@@ -89,7 +89,7 @@ class BluetoothLifecycleTest(unittest.TestCase):
 
     def run_case(self, mode="success", repeated_signal=False, launch_race=False,
                  missing_hci=False, child_exit=False, pre_exec=False, wake_race=False,
-                 active_link=False):
+                 active_link=False, with_lock=False):
         if missing_hci:
             (self.controllers / "hci2").unlink()
         if active_link:
@@ -104,11 +104,16 @@ class BluetoothLifecycleTest(unittest.TestCase):
             write_wake = "printf '1\\n' > " + str(self.wake) + "\n"
             body = body.replace(write_wake, write_wake +
                                 "printf 'wake-written\\n' >> \"$EVENTS\"\nsleep 1\n")
+        lock_file = self.work / "orangepi-bluetooth.lock"
+        lock_prefix = ""
+        if with_lock:
+            lock_prefix = f"exec 9>{lock_file}\nflock -n 9\n"
         helper = self.script("helper", "PATH=" + str(self.tools) + ":/usr/bin:/bin\n"
-                             "soft=0\nradio=" + str(self.radio) + "\n" + body)
+                             "soft=0\nradio=" + str(self.radio) + "\n" + lock_prefix + body)
         env = dict(os.environ, EVENTS=str(self.events), WAKE=str(self.wake),
                    CHILD_PID=str(self.child_pid), MGMT_MODE=mode,
-                   CHILD_EXIT="1" if child_exit else "0", PRE_EXEC="1" if pre_exec else "0")
+                   CHILD_EXIT="1" if child_exit else "0", PRE_EXEC="1" if pre_exec else "0",
+                   SPAWN_LATE_CHILD="1" if with_lock else "0")
         started = time.monotonic()
         self.helper_process = subprocess.Popen([str(helper)], env=env,
                                                stdout=subprocess.PIPE,
@@ -123,6 +128,9 @@ class BluetoothLifecycleTest(unittest.TestCase):
         output, _ = self.helper_process.communicate(timeout=10)
         elapsed = time.monotonic() - started
         self.assertEqual(self.helper_process.returncode, 0 if child_exit else 143, output)
+        if with_lock:
+            lock_check = subprocess.run(["flock", "-n", str(lock_file), "true"])
+            self.assertEqual(lock_check.returncode, 0, "Lock fd 9 leaked to a child process")
         self.assertEqual(self.wake.read_text(), "0\n", output)
         self.assertEqual((self.radio / "soft").read_text(), "0\n")
         self.assertEqual((self.controllers / "hci7/unchanged").read_text(), "untouched\n")
@@ -138,7 +146,7 @@ class BluetoothLifecycleTest(unittest.TestCase):
         else:
             self.assertIn("power-start", events)
             self.assertLess(events.index("power-start"), events.index("child-term"))
-            if mode == "success":
+            if mode in ("success", "multiline"):
                 self.assertLess(events.index("power-complete"), events.index("close-start"))
                 self.assertLess(events.index("close-complete"), events.index("child-term"))
                 self.assertIn("hci2 controller close completed before UART detach", output)
@@ -158,6 +166,12 @@ class BluetoothLifecycleTest(unittest.TestCase):
 
     def test_shutdown_with_active_hci_link_entry_still_powers_off_owned_controller(self):
         self.run_case(active_link=True)
+
+    def test_shutdown_with_multiline_mgmt_events_still_confirms_poweroff(self):
+        self.run_case(mode="multiline")
+
+    def test_lock_fd_is_closed_before_spawning_children(self):
+        self.run_case(with_lock=True)
 
     def test_rejected_command_exit_zero_still_detaches_and_releases_wake(self):
         self.run_case(mode="rejected")
@@ -226,9 +240,22 @@ MGMT_SCRIPT = r'''
 [ "$(cat "$WAKE")" = 1 ]
 kill -0 "$(cat "$CHILD_PID")"
 printf 'power-start\n' >> "$EVENTS"
+if [ "${SPAWN_LATE_CHILD:-0}" = 1 ]; then
+    # Simulate a lingering BusyBox timeout watchdog child that outlives the helper.
+    (sleep 2 >/dev/null 2>&1 </dev/null &)
+fi
 case "$MGMT_MODE" in
     hang) trap '' TERM; exec sleep 30 ;;
     rejected) echo 'Set Powered for hci2 failed with status 0x0b (Rejected)'; exit 0 ;;
+    multiline)
+        sleep 0.2
+        kill -0 "$(cat "$CHILD_PID")"
+        printf 'power-complete\n' >> "$EVENTS"
+        echo 'hci2 type 6 discovering off'
+        echo 'hci2 64:C0:45:1D:C3:89 type LE Public disconnected with reason: 2'
+        echo 'hci2 Set Powered complete, settings: br/edr le '
+        exit 0
+        ;;
 esac
 sleep 0.2
 kill -0 "$(cat "$CHILD_PID")"
