@@ -66,9 +66,12 @@ The current layout uses dual A/B firmware slots (`p1` 192 MiB FAT32 boot with
 raw Nerves metadata at 1 MiB (`CONFIG_ENV_SIZE = 128 KiB`), atomic staged
 `upgrade.{a,b}` tasks, full `ops.fw` operations (`validate`, `revert`,
 `prevent-revert`, `factory-reset`, `status`, `expand`), and automatic single-attempt
-rollback in [boot/boot.cmd](boot/boot.cmd). Offline A/B firmware acceptance has
-passed; physical board boot and live OTA validation remain pending. Use a spare
-microSD and keep a known-good recovery card.
+rollback in [boot/boot.cmd](boot/boot.cmd). Physical 12 GiB hardware testing has
+verified 4-partition A/B boot, `/dev/rootdisk0p4` expansion, live USB NCM SSH OTA
+(`A -> B` and `B -> A`), unvalidated double-upgrade rejection, automatic U-Boot
+rollback on unvalidated reboot, `Nerves.Runtime.validate_firmware/0` promotion
+and reboot persistence, and `Nerves.Runtime.revert/1` in both directions. Keep a
+known-good recovery card when testing system changes.
 
 
 Use `mix burn` or fwup to apply the `.fw` directly to the physical card. The
