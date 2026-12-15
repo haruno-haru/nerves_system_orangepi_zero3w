@@ -16,6 +16,11 @@ CONFIG_CFG80211=m
 # CONFIG_CFG80211_DEFAULT_PS is not set
 CONFIG_MAC80211=m
 
+# Keep test-only regulator virtual consumers out of the image. Patch 1024
+# drops the AXP2101 regulator select that would otherwise override this.
+# CONFIG_REGULATOR_VIRTUAL_CONSUMER is not set
+# CONFIG_AW_REGULATOR_VIRTUAL_CONSUMER is not set
+
 # Standard AF_ALG access to the A733 Crypto Engine. Keep entropy sources opt-in.
 CONFIG_AW_CE_SOCKET=m
 CONFIG_CRYPTO_USER_API_HASH=m

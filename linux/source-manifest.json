@@ -218,6 +218,11 @@
       "name": "1023-orangepizero3w-disable-orphan-dsi-touchscreen.patch",
       "sha256": "701f920a292027469d9c8069b062513dfa7b7bc30ebcc3dbdc9c0dbcee6329ed",
       "size": 1138
+    },
+    {
+      "name": "1024-sunxi-axp2101-drop-regulator-virtual-consumer-select.patch",
+      "sha256": "1b3b347cf4644276f36b46ccee7992f8c7f869b356eb6f69a30518661a6ca793",
+      "size": 1531
     }
   ]
 }

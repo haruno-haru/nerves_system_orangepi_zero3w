@@ -1,0 +1,33 @@
+From: Haruno Haru <haru@haruno.moe>
+Subject: [PATCH] power/axp2101: stop forcing the regulator virtual consumer
+
+AW_REGULATOR_AXP2101 selects REGULATOR_VIRTUAL_CONSUMER, which builds the
+test-only regulator-virtual-consumer driver into every kernel that uses
+the AXP2101-family regulator driver. The AXP MFD drivers register one
+reg-virt-consumer cell per PMIC rail, matched to an xpower-vregulator
+device tree node. Binding them prints the driver's "only for testing and
+debugging" banner and one "DMA mask not set" warning per cell, plus
+dummy-regulator warnings for dc1sw1 and dc1sw2, whose device tree nodes
+name the supply dc1sw-supply. The bound devices also expose root-writable
+voltage, current and mode controls for every rail.
+
+The virtual consumer exports no symbols and neither enables a regulator
+nor changes its voltage at probe, so the regulator driver does not need
+it. Drop the select so REGULATOR_VIRTUAL_CONSUMER becomes an ordinary
+opt-in debug option. The MFD cells stay registered and remain unbound
+unless that option is enabled.
+
+Signed-off-by: Haruno Haru <haru@haruno.moe>
+---
+diff --git a/bsp/drivers/power/Kconfig b/bsp/drivers/power/Kconfig
+index 57992ad..6b63112 100644
+--- a/bsp/drivers/power/Kconfig
++++ b/bsp/drivers/power/Kconfig
+@@ -95,7 +95,6 @@ config AW_REGULATOR_AXP2101
+ 	tristate "X-POWERS AXP2101 PMIC Regulators"
+ 	depends on AW_MFD_AXP2101
+ 	select REGULATOR
+-	select REGULATOR_VIRTUAL_CONSUMER
+ 	help
+ 	  This driver provides support for the voltage regulators on the
+ 	  AXP2101 PMIC.

@@ -87,6 +87,9 @@ and 48-bit arm64 virtual addresses. Preserve those resolved settings plus
 DT DMA properties. Do not set a fixed RAM capacity: boot0 and U-Boot must
 continue detecting memory and fixing the static DT's 64-bit memory size.
 The fragment keeps other peripheral drivers until they can be tested.
+It keeps both regulator virtual-consumer drivers disabled; patch 1024 removes
+the AXP2101 regulator `select` that would otherwise override the fragment, and
+`integration.mk` rejects any resolved `.config` that re-enables either option.
 
 The Crypto Engine uses the standard AF_ALG cipher/hash interfaces. Patch 1007
 matches its v5 DMA mask to the 40-bit descriptor format and writes complete

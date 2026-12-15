@@ -15,6 +15,13 @@ define ORANGEPI_RECORD_KERNEL_INPUTS
 endef
 LINUX_POST_PATCH_HOOKS += ORANGEPI_RECORD_KERNEL_INPUTS
 
+define ORANGEPI_CHECK_KERNEL_CONFIG
+	if grep -Eq '^CONFIG_(AW_)?REGULATOR_VIRTUAL_CONSUMER=' $(@D)/.config; then \
+		echo 'Kernel config enables a test-only regulator virtual consumer' >&2; exit 1; \
+	fi
+endef
+LINUX_POST_CONFIGURE_HOOKS += ORANGEPI_CHECK_KERNEL_CONFIG
+
 ORANGEPI_GPU_OUTPUT = $(@D)/.nerves-gpu
 
 define ORANGEPI_BUILD_GPU_MODULE
