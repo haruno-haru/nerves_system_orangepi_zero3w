@@ -9,7 +9,8 @@ Partitions begin at 32 MiB and are 32 MiB aligned:
 - `p4` (Linux, 512 MiB+ at 1248 MiB, expanded): Application data (`/root`, `ext4`).
 
 Both slots boot from `p1`, so Linux never mounts it. Only fwup writes it, in the
-`complete`, `upgrade` and `prevent-revert` tasks.
+`complete`, `upgrade` and `prevent-revert` tasks. Upgrades also delete the
+`nerves-boot.log` that earlier images wrote there.
 
 The kernel is loaded at `0x41000000`, below the 16 MiB BL31 reservation at
 `0x48000000`; the DTB is loaded at `0x4a000000`. Scratch buffers `0x4d000000`

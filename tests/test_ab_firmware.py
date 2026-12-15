@@ -489,6 +489,24 @@ class AbFirmwareLifecycleTest(unittest.TestCase):
         self.assertEqual(env["nerves_fw_validated"], "0")
         self.assertEqual(env["b.nerves_fw_version"], "0.2.0")
 
+    @unittest.skipUnless(MCOPY, "mtools is required to plant a legacy FAT file")
+    def test_upgrade_removes_legacy_runtime_boot_log(self):
+        img = self.tmp / "card_legacy_log.img"
+        self._run_fwup(self.fw_v1, img, "complete")
+        legacy = self.tmp / "nerves-boot.log"
+        legacy.write_bytes(b"legacy pre-BEAM snapshot\n" * 4096)
+        subprocess.run(
+            [MCOPY, "-i", f"{img.resolve()}@@{BOOT_OFFSET}", str(legacy), "::nerves-boot.log"],
+            check=True, capture_output=True,
+        )
+        self.assertIsNotNone(read_fat_file(img, "nerves-boot.log"))
+
+        self._run_fwup(self.fw_v2, img, "upgrade")
+        self.assertIsNone(read_fat_file(img, "nerves-boot.log"))
+        self.assertEqual(read_fat_file(img, "Image.a"), (self.sys_a / "images/Image").read_bytes())
+        self.assertEqual(read_fat_file(img, "Image.b"), (self.sys_b / "images/Image").read_bytes())
+        self.assertEqual(simulate_boot_cmd(img)["slot"], "b")
+
 
 if __name__ == "__main__":
     unittest.main()
