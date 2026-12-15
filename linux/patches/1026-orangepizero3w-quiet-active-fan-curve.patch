@@ -1,0 +1,170 @@
+From: Haruno Haru <haru@haruno.moe>
+Subject: [PATCH] arm64: dts: give the Zero 3W fan a quiet active curve
+
+The board lowered the passive cpul/cpub_threshold trips from 70 C to 55 C
+and bound pwm-fan to them with THERMAL_NO_LIMIT limits. Idle sits at
+55-57 C, so step_wise saw the trip as permanently crossed: rising samples
+stepped the fan up, nothing above the trip stepped it down, and it stayed
+at state 4 (255/255 duty). Because the trips were passive, the fan
+instance also kept both zones on 100 ms passive polling.
+
+Restore both thresholds to their 70 C dtsi value and bind the fan to four
+active trips, one fan level each (65/70/75/80 C to levels 1/2/3/4).
+Active trips keep the 1000 ms polling delay, and [N..N] limits stop
+step_wise from raising the fan beyond the hottest crossed trip. Trips are
+listed hottest first: 6.6 step_wise updates the fan after each trip and
+releases an [N..N] instance only when the fan is not above N, so this
+order releases several levels in one pass.
+
+CPU frequency throttling at 90 C, idle injection at 90 C and the 110 C
+critical trips are unchanged.
+
+Signed-off-by: Haruno Haru <haru@haruno.moe>
+---
+diff --git a/arch/arm64/boot/dts/allwinner/sun60i-a733-orangepi-zero3w.dts b/arch/arm64/boot/dts/allwinner/sun60i-a733-orangepi-zero3w.dts
+index ac075b3..7f2684c 100644
+--- a/arch/arm64/boot/dts/allwinner/sun60i-a733-orangepi-zero3w.dts
++++ b/arch/arm64/boot/dts/allwinner/sun60i-a733-orangepi-zero3w.dts
+@@ -1539,10 +1539,6 @@
+ 	temperature = <70000>;
+ };
+ 
+-&cpul_threshold {
+-	temperature = <55000>;
+-};
+-
+ &cpul_overshot {
+ 	temperature = <90000>;
+ };
+@@ -1560,11 +1556,61 @@
+ 
+ &cpul_thermal_zone {
+ 	sustainable-power = <3000>;
++
++	/*
++	 * Quiet fan curve: one active trip per pwm-fan level. Active trips
++	 * keep the 1000 ms polling-delay, and [N..N] limits stop step_wise
++	 * from raising the fan beyond the level of the hottest crossed trip.
++	 * Hottest trip first: 6.6 step_wise updates the fan after each trip,
++	 * so a drop below several trips releases them in a single pass.
++	 * CPU throttling stays on cpul_target (90 C); cpul_threshold keeps
++	 * its 70 C dtsi value and has no cooling map.
++	 */
++	trips {
++		cpul_fan4: fan-trip4 {
++			temperature = <80000>;
++			hysteresis = <3000>;
++			type = "active";
++		};
++
++		cpul_fan3: fan-trip3 {
++			temperature = <75000>;
++			hysteresis = <3000>;
++			type = "active";
++		};
++
++		cpul_fan2: fan-trip2 {
++			temperature = <70000>;
++			hysteresis = <3000>;
++			type = "active";
++		};
++
++		cpul_fan1: fan-trip1 {
++			temperature = <65000>;
++			hysteresis = <3000>;
++			type = "active";
++		};
++	};
++
+ 	cooling-maps {
+ 		map1 {
+-			trip = <&cpul_threshold>;
+-			cooling-device = <&fan0 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>;
+-			contribution = <1024>;
++			trip = <&cpul_fan1>;
++			cooling-device = <&fan0 1 1>;
++		};
++
++		map2 {
++			trip = <&cpul_fan2>;
++			cooling-device = <&fan0 2 2>;
++		};
++
++		map3 {
++			trip = <&cpul_fan3>;
++			cooling-device = <&fan0 3 3>;
++		};
++
++		map4 {
++			trip = <&cpul_fan4>;
++			cooling-device = <&fan0 4 4>;
+ 		};
+ 	};
+ };
+@@ -1573,21 +1619,59 @@
+ 	temperature = <70000>;
+ };
+ 
+-&cpub_threshold {
+-	temperature = <55000>;
+-};
+-
+ &cpub_overshot {
+ 	temperature = <90000>;
+ };
+ 
+ &cpub_thermal_zone {
+ 	sustainable-power = <4000>;
++
++	/* Same fan curve and trip order as cpul_thermal_zone. */
++	trips {
++		cpub_fan4: fan-trip4 {
++			temperature = <80000>;
++			hysteresis = <3000>;
++			type = "active";
++		};
++
++		cpub_fan3: fan-trip3 {
++			temperature = <75000>;
++			hysteresis = <3000>;
++			type = "active";
++		};
++
++		cpub_fan2: fan-trip2 {
++			temperature = <70000>;
++			hysteresis = <3000>;
++			type = "active";
++		};
++
++		cpub_fan1: fan-trip1 {
++			temperature = <65000>;
++			hysteresis = <3000>;
++			type = "active";
++		};
++	};
++
+ 	cooling-maps {
+ 		map1 {
+-			trip = <&cpub_threshold>;
+-			cooling-device = <&fan0 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>;
+-			contribution = <1024>;
++			trip = <&cpub_fan1>;
++			cooling-device = <&fan0 1 1>;
++		};
++
++		map2 {
++			trip = <&cpub_fan2>;
++			cooling-device = <&fan0 2 2>;
++		};
++
++		map3 {
++			trip = <&cpub_fan3>;
++			cooling-device = <&fan0 3 3>;
++		};
++
++		map4 {
++			trip = <&cpub_fan4>;
++			cooling-device = <&fan0 4 4>;
+ 		};
+ 	};
+ };

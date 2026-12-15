@@ -228,6 +228,16 @@
       "name": "1025-aic8800-disable-rwnx-debug-entry-traces.patch",
       "sha256": "9f4ea17865c63544eac00cb6ddc80bef7c80564057009c63b40ac99dd91f8852",
       "size": 1262
+    },
+    {
+      "name": "1026-orangepizero3w-quiet-active-fan-curve.patch",
+      "sha256": "ff6686836fbdd707940423275a26dc3f08a9edc01ddf61d748e49cd37ae713ff",
+      "size": 4222
+    },
+    {
+      "name": "1027-thermal-step-wise-fix-shared-cdev-release.patch",
+      "sha256": "fc6ee09a3f68e26b1176230b1197faad90df1c60dbe2ffdcee94d2d1be04a327",
+      "size": 2582
     }
   ]
 }

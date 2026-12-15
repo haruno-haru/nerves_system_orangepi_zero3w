@@ -93,6 +93,15 @@ the AXP2101 regulator `select` that would otherwise override the fragment, and
 Patch 1025 builds `aic8800_fdrv` without RWNX function-entry traces; pass
 `CONFIG_RWNX_DBG=y` to make for a tracing build.
 
+Patch 1026 restores the passive CPU thermal thresholds to 70 C and binds
+`pwm-fan` to four active trips at 65/70/75/80 C (levels 1/2/3/4) on both CPU
+thermal zones, keeping normal 1000 ms polling at idle while allowing live
+tuning via `trip_point_N_temp` (`THERMAL_WRITABLE_TRIPS=y`). Patch 1027 fixes
+`drivers/thermal/gov_step_wise.c` so a cool thermal zone cannot activate or
+hold a shared cooling device driven high by another zone; re-check this core
+governor patch on any future kernel version bump because upstream reworked
+`step_wise` after Linux 6.6.
+
 The Crypto Engine uses the standard AF_ALG cipher/hash interfaces. Patch 1007
 matches its v5 DMA mask to the 40-bit descriptor format and writes complete
 addresses when moving between high and low memory. Hardware entropy injection

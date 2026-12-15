@@ -1,0 +1,56 @@
+From: Haruno Haru <haru@haruno.moe>
+Subject: [PATCH] thermal: gov_step_wise: keep a cool zone off a shared cooling device
+
+When a trip is not crossed and the temperature falls, step_wise derives
+the instance's new target from the cooling device's current state. That
+state is the highest target of every instance bound to the device, other
+thermal zones included. When two zones share a device and one of them
+holds it high, a falling reading in the other zone:
+
+- activates its instances whose trips are not crossed: THERMAL_NO_TARGET
+  is not checked, and clamp(cur_state - 1) lands inside their range;
+- keeps an instance whose trip is no longer crossed at its lower limit,
+  or raises it, until the device itself drops to that limit.
+
+On the Orange Pi Zero 3W both CPU zones bind pwm-fan with one [N..N]
+instance per fan level. With cpub emulated at 81 C, cpul read 53 C, 12 C
+below its lowest fan trip, and ticked down 0.3 C. Its fan-trip3, 2 and 1
+instances took targets 3, 2 and 1. After cpub dropped to 60 C the fan
+stayed at 3, then at 2, with both zones cool.
+
+When the trip is not crossed, leave an inactive instance inactive and
+step an active one down from its own target. A device with a single
+instance sees no change, because its target equals the device state.
+The crossed-trip branch is unchanged, so the device never drops below
+what a crossed trip asks for. For [N..N] instances the result no longer
+depends on trip order either.
+
+Signed-off-by: Haruno Haru <haru@haruno.moe>
+---
+diff --git a/drivers/thermal/gov_step_wise.c b/drivers/thermal/gov_step_wise.c
+index 849dc1e..b7b28a0 100644
+--- a/drivers/thermal/gov_step_wise.c
++++ b/drivers/thermal/gov_step_wise.c
+@@ -58,10 +58,20 @@ static unsigned long get_target_state(struct thermal_instance *instance,
+ 			next_target = clamp((cur_state + 1), instance->lower, instance->upper);
+ 	} else {
+ 		if (trend == THERMAL_TREND_DROPPING) {
+-			if (cur_state <= instance->lower)
++			/*
++			 * The trip is not crossed. cur_state is the highest
++			 * target of every instance bound to the cdev, other
++			 * thermal zones included, so it must not activate or
++			 * hold this instance. Leave an inactive instance
++			 * inactive and step an active one down from its own
++			 * target.
++			 */
++			if (instance->target == THERMAL_NO_TARGET ||
++			    instance->target <= instance->lower)
+ 				next_target = THERMAL_NO_TARGET;
+ 			else
+-				next_target = clamp((cur_state - 1), instance->lower, instance->upper);
++				next_target = clamp((instance->target - 1),
++						    instance->lower, instance->upper);
+ 		}
+ 	}
+ 
