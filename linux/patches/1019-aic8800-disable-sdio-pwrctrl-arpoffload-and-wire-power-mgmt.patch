@@ -1,0 +1,92 @@
+From: Haruno Haru <haru@haruno.moe>
+Subject: [PATCH] wireless/aic8800: disable SDIO sleep and ARP offload and wire set_power_mgmt
+
+The vendor AIC8800D80 SDIO driver enables CONFIG_SDIO_PWRCTRL (30 ms
+idle SDIO bus sleep) in both aic8800_bsp and aic8800_fdrv, enables
+DHCP-snooped firmware ARP offload (CONFIG_ARP_OFFLOAD), and leaves
+rwnx_cfg80211_set_power_mgmt() as a no-op stub returning 0.
+
+On headless always-online Linux systems, putting the SDIO bus into
+SDIO_SLEEP_ST every 30 ms of idle and hijacking ARP in firmware leads to
+missed broadcasts, wake handshaking stalls, and intermittent router
+inactivity dropouts. In addition, the stubbed set_power_mgmt callback
+silently reports success while leaving firmware 802.11 power save
+unchanged.
+
+Disable CONFIG_SDIO_PWRCTRL in aic8800_bsp and aic8800_fdrv, disable
+CONFIG_ARP_OFFLOAD so the Linux network stack handles ARP directly, and
+wire rwnx_cfg80211_set_power_mgmt() to rwnx_send_me_set_ps_mode() while
+refusing attempts to re-enable power save when the module is loaded with
+ps_on=0.
+
+Signed-off-by: Haruno Haru <haru@haruno.moe>
+---
+diff --git a/bsp/drivers/net/wireless/aic8800/aic8800_bsp/Makefile b/bsp/drivers/net/wireless/aic8800/aic8800_bsp/Makefile
+--- a/bsp/drivers/net/wireless/aic8800/aic8800_bsp/Makefile
++++ b/bsp/drivers/net/wireless/aic8800/aic8800_bsp/Makefile
+@@ -4,7 +4,7 @@
+ CONFIG_PLATFORM_ALLWINNER := $(CONFIG_ARCH_SUNXI)
+ endif
+ ifeq ($(CONFIG_AIC_INTF_SDIO),y)
+-CONFIG_SDIO_PWRCTRL ?= y
++CONFIG_SDIO_PWRCTRL ?= n
+ endif
+ ifeq ($(CONFIG_AIC_INTF_USB),y)
+ CONFIG_PLATFORM_HI = y
+diff --git a/bsp/drivers/net/wireless/aic8800/aic8800_fdrv/Makefile b/bsp/drivers/net/wireless/aic8800/aic8800_fdrv/Makefile
+--- a/bsp/drivers/net/wireless/aic8800/aic8800_fdrv/Makefile
++++ b/bsp/drivers/net/wireless/aic8800/aic8800_fdrv/Makefile
+@@ -51,11 +51,11 @@
+ CONFIG_USB_SUPPORT  := $(CONFIG_AIC_INTF_USB)
+ CONFIG_PCIE_SUPPORT := $(CONFIG_AIC_INTF_PCIE)
+ CONFIG_RX_REORDER ?=y
+-CONFIG_ARP_OFFLOAD =y
++CONFIG_ARP_OFFLOAD =n
+ CONFIG_RADAR_OR_IR_DETECT =n
+ CONFIG_DOWNLOAD_FW =y
+ CONFIG_RFTEST=y
+-CONFIG_SDIO_PWRCTRL ?= y
++CONFIG_SDIO_PWRCTRL ?= n
+ ifeq ($(CONFIG_USB_SUPPORT),y)
+ CONFIG_USB_BT := y
+ endif
+diff --git a/bsp/drivers/net/wireless/aic8800/aic8800_fdrv/rwnx_main.c b/bsp/drivers/net/wireless/aic8800/aic8800_fdrv/rwnx_main.c
+--- a/bsp/drivers/net/wireless/aic8800/aic8800_fdrv/rwnx_main.c
++++ b/bsp/drivers/net/wireless/aic8800/aic8800_fdrv/rwnx_main.c
+@@ -4735,10 +4735,32 @@
+ 										struct net_device *dev,
+ 										bool enabled, int timeout)
+ {
+-	/* TODO
+-	 * Add handle in the feature!
+-	 */
+-	return 0;
++	struct rwnx_hw *rwnx_hw = wiphy_priv(wiphy);
++	struct rwnx_vif *rwnx_vif = netdev_priv(dev);
++	u8 ps_mode;
++
++	RWNX_DBG(RWNX_FN_ENTRY_STR);
++
++	if (timeout >= 0)
++		netdev_info(dev, "ignoring timeout value in set_power_mgmt\n");
++
++	if (!(rwnx_hw->version_cfm.features & BIT(MM_FEAT_PS_BIT)))
++		return 0;
++
++	if (!rwnx_hw->mod_params->ps_on)
++		return enabled ? -EOPNOTSUPP : 0;
++
++	if (!rwnx_vif->up)
++		return 0;
++
++	if (!enabled)
++		ps_mode = MM_PS_MODE_OFF;
++	else if (rwnx_hw->mod_params->dpsm)
++		ps_mode = MM_PS_MODE_ON_DYN;
++	else
++		ps_mode = MM_PS_MODE_ON;
++
++	return rwnx_send_me_set_ps_mode(rwnx_hw, ps_mode);
+ }
+ 
+ static int rwnx_cfg80211_set_txq_params(struct wiphy *wiphy, struct net_device *dev,

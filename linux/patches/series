@@ -16,3 +16,4 @@
 1016-sunxi-ce-v5-fix-hmac-key-dma-and-padding.patch
 1017-sunxi-g2d-fix-unload-dangling-dma-mask-and-cleanup.patch
 1018-sunxi-de-fix-cdc-ocsc-format-and-csc2-output-range.patch
+1019-aic8800-disable-sdio-pwrctrl-arpoffload-and-wire-power-mgmt.patch

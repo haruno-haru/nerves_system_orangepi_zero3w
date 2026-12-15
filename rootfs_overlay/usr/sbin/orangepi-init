@@ -2,7 +2,7 @@
 exec >> /run/orangepi-init.log 2>&1
 
 modprobe aic8800_bsp
-modprobe aic8800_fdrv
+modprobe aic8800_fdrv ps_on=0 uapsd_queues=0 uapsd_timeout=0
 /usr/sbin/orangepi-usb-debug start
 
 mkdir -p /run/boot-diagnostics

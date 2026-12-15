@@ -193,6 +193,11 @@
       "name": "1018-sunxi-de-fix-cdc-ocsc-format-and-csc2-output-range.patch",
       "sha256": "4cc996e55945ecfd6551b48f594d9a05ef39dd31dfda7e69248f8686ca911781",
       "size": 4230
+    },
+    {
+      "name": "1019-aic8800-disable-sdio-pwrctrl-arpoffload-and-wire-power-mgmt.patch",
+      "sha256": "0876554294b5608d2f3085dde7f04cb6924f380c348815094e30806872930f65",
+      "size": 3310
     }
   ]
 }

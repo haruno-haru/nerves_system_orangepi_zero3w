@@ -9,6 +9,13 @@ CONFIG_DEVTMPFS_MOUNT=y
 CONFIG_AIC_INTF_SDIO=y
 CONFIG_AIC_IRQ_ACTIVE_UNSET=y
 
+# Load cfg80211 and mac80211 as modules after SquashFS rootfs mount so
+# /lib/firmware/regulatory.db loads cleanly instead of failing with -ENOENT,
+# and keep 802.11 power save off by default for always-online operation.
+CONFIG_CFG80211=m
+# CONFIG_CFG80211_DEFAULT_PS is not set
+CONFIG_MAC80211=m
+
 # Standard AF_ALG access to the A733 Crypto Engine. Keep entropy sources opt-in.
 CONFIG_AW_CE_SOCKET=m
 CONFIG_CRYPTO_USER_API_HASH=m
