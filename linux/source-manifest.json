@@ -198,6 +198,11 @@
       "name": "1019-aic8800-disable-sdio-pwrctrl-arpoffload-and-wire-power-mgmt.patch",
       "sha256": "0876554294b5608d2f3085dde7f04cb6924f380c348815094e30806872930f65",
       "size": 3310
+    },
+    {
+      "name": "1020-sunxi-usb-otg-role-fix-store-buffer-and-parsing.patch",
+      "sha256": "bd072ec737dd13ba7fe0763e01defc66a34d52fc2f4862a1b349bda410e60d56",
+      "size": 4883
     }
   ]
 }

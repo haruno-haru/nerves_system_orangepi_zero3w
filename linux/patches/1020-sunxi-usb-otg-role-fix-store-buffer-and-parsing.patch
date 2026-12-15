@@ -1,0 +1,159 @@
+From: Haruno Haru <haru@haruno.moe>
+Subject: [PATCH] usb: sunxi_usb: manager: stop emitting into the otg_role store buffer
+
+set_otg_role() performed the role change by calling the usb_null,
+usb_host and usb_device show callbacks with its const store buffer cast
+to char *. Each callback ends with sysfs_emit(), which requires a
+page-aligned sysfs show page. The store buffer is the kernfs
+kmalloc(count + 1) copy, so every accepted write triggered
+WARN(offset_in_page(buf)) in sysfs_emit(). When kmalloc returns a
+page-aligned object the guard passes and up to 38 bytes are written
+into an 8 or 16 byte allocation.
+
+Move the role sequence into usbc0_force_role() and call it from the
+show callbacks (output and side effects unchanged) and from the store.
+
+Match role names exactly with sysfs_streq() instead of prefix
+strncmp(), and reject numeric values that are not a known role with
+-EINVAL instead of forcing the null role and reporting success.
+
+Signed-off-by: Haruno Haru <haru@haruno.moe>
+---
+diff --git a/bsp/drivers/usb/sunxi_usb/manager/usbc0_platform.c b/bsp/drivers/usb/sunxi_usb/manager/usbc0_platform.c
+index 0f6decf..40fcefd 100644
+--- a/bsp/drivers/usb/sunxi_usb/manager/usbc0_platform.c
++++ b/bsp/drivers/usb/sunxi_usb/manager/usbc0_platform.c
+@@ -87,8 +87,7 @@ static ssize_t otg_enable(struct device *dev,
+ 	return sysfs_emit(buf, "%s\n", "otg_enable finished!");
+ }
+ 
+-static ssize_t device_chose(struct device *dev,
+-		struct device_attribute *attr, char *buf)
++static void usbc0_force_role(enum sw_usb_role role)
+ {
+ 	mutex_lock(&g_usb_cfg.lock);
+ 	/* stop usb scan */
+@@ -100,10 +99,22 @@ static ssize_t device_chose(struct device *dev,
+ 	hw_rmmod_usb_device();
+ 	usb_msg_center(&g_usb_cfg);
+ 
+-	hw_insmod_usb_device();
+-	usb_msg_center(&g_usb_cfg);
+-	set_cc_status(POWER_SUPPLY_SCOPE_DEVICE);
++	if (role == SW_USB_ROLE_DEVICE) {
++		hw_insmod_usb_device();
++		usb_msg_center(&g_usb_cfg);
++		set_cc_status(POWER_SUPPLY_SCOPE_DEVICE);
++	} else if (role == SW_USB_ROLE_HOST) {
++		hw_insmod_usb_host();
++		usb_msg_center(&g_usb_cfg);
++		set_cc_status(POWER_SUPPLY_SCOPE_SYSTEM);
++	}
+ 	mutex_unlock(&g_usb_cfg.lock);
++}
++
++static ssize_t device_chose(struct device *dev,
++			    struct device_attribute *attr, char *buf)
++{
++	usbc0_force_role(SW_USB_ROLE_DEVICE);
+ 
+ 	return sysfs_emit(buf, "%s\n", "device_chose finished, otg disabled!");
+ }
+@@ -111,20 +122,7 @@ static ssize_t device_chose(struct device *dev,
+ static ssize_t host_chose(struct device *dev,
+ 		struct device_attribute *attr, char *buf)
+ {
+-	mutex_lock(&g_usb_cfg.lock);
+-	/* stop usb scan */
+-	atomic_set(&rolesw_suspend_flag, 1);
+-	atomic_set(&thread_suspend_flag, 1);
+-	atomic_set(&notify_suspend_flag, 1);
+-
+-	hw_rmmod_usb_host();
+-	hw_rmmod_usb_device();
+-	usb_msg_center(&g_usb_cfg);
+-
+-	hw_insmod_usb_host();
+-	usb_msg_center(&g_usb_cfg);
+-	set_cc_status(POWER_SUPPLY_SCOPE_SYSTEM);
+-	mutex_unlock(&g_usb_cfg.lock);
++	usbc0_force_role(SW_USB_ROLE_HOST);
+ 
+ 	return sysfs_emit(buf, "%s\n", "host_chose finished, otg disabled!");
+ }
+@@ -132,16 +130,7 @@ static ssize_t host_chose(struct device *dev,
+ static ssize_t null_chose(struct device *dev,
+ 		struct device_attribute *attr, char *buf)
+ {
+-	mutex_lock(&g_usb_cfg.lock);
+-	/* stop usb scan */
+-	atomic_set(&rolesw_suspend_flag, 1);
+-	atomic_set(&thread_suspend_flag, 1);
+-	atomic_set(&notify_suspend_flag, 1);
+-
+-	hw_rmmod_usb_host();
+-	hw_rmmod_usb_device();
+-	usb_msg_center(&g_usb_cfg);
+-	mutex_unlock(&g_usb_cfg.lock);
++	usbc0_force_role(SW_USB_ROLE_NULL);
+ 
+ 	return sysfs_emit(buf, "%s\n", "null_chose finished, otg disabled!");
+ }
+@@ -179,39 +168,34 @@ static ssize_t set_otg_role(struct device *dev,
+ 		struct device_attribute *attr,
+ 		const char *buf, size_t count)
+ {
++	enum sw_usb_role role;
+ 	int value = 0;
+ 	int ret = 0;
+ 
+-	if (strncmp(buf, "usb_host", 8) == 0) {
+-		value = SW_USB_ROLE_HOST;
+-	} else if (strncmp(buf, "usb_device", 10) == 0) {
+-		value = SW_USB_ROLE_DEVICE;
+-	} else if (strncmp(buf, "null", 4) == 0) {
+-		value = SW_USB_ROLE_NULL;
++	if (sysfs_streq(buf, "usb_host")) {
++		role = SW_USB_ROLE_HOST;
++	} else if (sysfs_streq(buf, "usb_device")) {
++		role = SW_USB_ROLE_DEVICE;
++	} else if (sysfs_streq(buf, "null")) {
++		role = SW_USB_ROLE_NULL;
+ 	} else {
+ 		ret = kstrtoint(buf, 0, &value);
+ 		if (ret != 0)
+ 			return ret;
+-	}
+ 
+-	switch (value) {
+-	case SW_USB_ROLE_NULL:
+-		null_chose(dev, attr, (char *)buf);
+-		break;
+-
+-	case SW_USB_ROLE_DEVICE:
+-		device_chose(dev, attr, (char *)buf);
+-		break;
+-
+-	case SW_USB_ROLE_HOST:
+-		host_chose(dev, attr, (char *)buf);
+-		break;
+-
+-	default:
+-		DMSG_INFO("err: unknown otg role(%d)\n", value);
+-		null_chose(dev, attr, (char *)buf);
++		switch (value) {
++		case SW_USB_ROLE_NULL:
++		case SW_USB_ROLE_DEVICE:
++		case SW_USB_ROLE_HOST:
++			role = value;
++			break;
++		default:
++			return -EINVAL;
++		}
+ 	}
+ 
++	usbc0_force_role(role);
++
+ 	return count;
+ }
+ 
