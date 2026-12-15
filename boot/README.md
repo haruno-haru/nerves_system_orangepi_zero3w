@@ -3,10 +3,13 @@
 The vendor boot0 and boot_package occupy byte offsets 8192 and 16793600.
 Partitions begin at 32 MiB and are 32 MiB aligned:
 
-- `p1` (FAT32, 192 MiB at 32 MiB): `boot.scr`, `Image.{a,b}`, `sun60i-a733-orangepi-zero3w.{a,b}.dtb`, and `nerves-boot.log`.
+- `p1` (FAT32, 192 MiB at 32 MiB): `boot.scr`, `Image.{a,b}` and `sun60i-a733-orangepi-zero3w.{a,b}.dtb`.
 - `p2` (Linux, 512 MiB at 224 MiB): RootFS slot A (`squashfs`).
 - `p3` (Linux, 512 MiB at 736 MiB): RootFS slot B (`squashfs`).
 - `p4` (Linux, 512 MiB+ at 1248 MiB, expanded): Application data (`/root`, `ext4`).
+
+Both slots boot from `p1`, so Linux never mounts it. Only fwup writes it, in the
+`complete`, `upgrade` and `prevent-revert` tasks.
 
 The kernel is loaded at `0x41000000`, below the 16 MiB BL31 reservation at
 `0x48000000`; the DTB is loaded at `0x4a000000`. Scratch buffers `0x4d000000`

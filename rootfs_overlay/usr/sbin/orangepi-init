@@ -1,19 +1,45 @@
 #!/bin/sh
-exec >> /run/orangepi-init.log 2>&1
+# erlinit --pre-run-exec hook. erlinit has already applied its -m mounts
+# (/root) and the Erlang VM has not started yet.
+#
+# Never mount the boot partition (/dev/rootdisk0p1). Both A/B slots boot
+# from it and fwup must remain its only writer.
+#
+# Output always goes to RAM. Creating /root/orangepi-init/persist opts in to
+# a bounded copy on the journaled ext4 application partition.
+
+run_log=/run/orangepi-init.log
+persist_dir=/root/orangepi-init
+dmesg_limit=262144
+
+exec >> "$run_log" 2>&1
 
 modprobe aic8800_bsp
 modprobe aic8800_fdrv ps_on=0 uapsd_queues=0 uapsd_timeout=0
 /usr/sbin/orangepi-usb-debug start
 
-mkdir -p /run/boot-diagnostics
-if mount -t vfat /dev/rootdisk0p1 /run/boot-diagnostics; then
-    {
-        uname -a
-        cat /proc/cmdline
-        cat /proc/meminfo
-        cat /run/orangepi-init.log
-        dmesg
-    } > /run/boot-diagnostics/nerves-boot.log
-    sync
-    umount /run/boot-diagnostics
+read -r uptime _ < /proc/uptime
+echo "orangepi-init: setup done at ${uptime}s"
+
+[ -f "$persist_dir/persist" ] || exit 0
+
+# Write only to the mounted, writable ext4 partition. Before nerves_runtime
+# formats it (first boot, factory reset), /root is the read-only rootfs.
+if ! awk '$2 == "/root" && $3 == "ext4" && $4 ~ /^rw(,|$)/ { ok = 1 }
+          END { exit !ok }' /proc/mounts; then
+    echo "orangepi-init: /root is not writable ext4; boot log not persisted"
+    exit 0
 fi
+
+{
+    echo "boot_id $(cat /proc/sys/kernel/random/boot_id)"
+    uname -a
+    cat /proc/cmdline /proc/meminfo "$run_log"
+    dmesg | tail -c "$dmesg_limit"
+} > "$persist_dir/boot.log.new" || exit 0
+
+# Keep boot.log present at every instant: hard-link the old copy, then
+# rename the new one over it (ext4 flushes data before such a rename).
+[ ! -f "$persist_dir/boot.log" ] || ln -f "$persist_dir/boot.log" "$persist_dir/boot.log.1"
+mv -f "$persist_dir/boot.log.new" "$persist_dir/boot.log"
+sync

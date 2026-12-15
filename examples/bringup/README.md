@@ -21,7 +21,10 @@ enabled.
 
 At the IEx prompt, `Zero3wBringup.hardware()` reads the memory map passed
 by the bootloader. Startup also saves this report to `/root/bringup/hardware.txt`.
-The boot FAT partition receives `nerves-boot.log` before the BEAM starts.
+`orangepi-init` logs Wi-Fi module and USB gadget setup to `/run/orangepi-init.log`,
+in RAM; the boot partition is never written at runtime. To persist pre-BEAM logs
+across reboots on `/root`, create `/root/orangepi-init/persist` (see the system
+README).
 
 `Zero3wBringup.Inventory.snapshot()` reads selected sysfs attributes, device
 names and driver bindings. Inspect one section at a time, for example:

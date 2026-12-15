@@ -73,6 +73,16 @@ rollback on unvalidated reboot, `Nerves.Runtime.validate_firmware/0` promotion
 and reboot persistence, and `Nerves.Runtime.revert/1` in both directions. Keep a
 known-good recovery card when testing system changes.
 
+`orangepi-init` runs before the BEAM. It loads the Wi-Fi modules, starts the USB
+debug gadget and logs both to `/run/orangepi-init.log` in RAM. It never mounts
+the boot partition. To keep this log across reboots, create
+`/root/orangepi-init/persist`. Each later boot then writes a snapshot to
+`/root/orangepi-init/boot.log`, with the kernel log capped at 256 KiB, and keeps
+the previous one as `boot.log.1`. Delete the directory to turn this off. `/root`
+is formatted after the BEAM starts, so the first boot after flashing or a
+factory reset is never saved. To read a saved log from a card on macOS:
+`sudo $(brew --prefix e2fsprogs)/sbin/debugfs -R 'cat /orangepi-init/boot.log' /dev/rdiskNs4`
+(opens the partition read-only).
 
 Use `mix burn` or fwup to apply the `.fw` directly to the physical card. The
 existing `expand=true` layout then allocates the remaining capacity to the
