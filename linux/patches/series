@@ -22,3 +22,4 @@
 1022-orangepizero3w-disable-absent-axp515-bmu.patch
 1023-orangepizero3w-disable-orphan-dsi-touchscreen.patch
 1024-sunxi-axp2101-drop-regulator-virtual-consumer-select.patch
+1025-aic8800-disable-rwnx-debug-entry-traces.patch

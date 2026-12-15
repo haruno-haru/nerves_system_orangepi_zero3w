@@ -223,6 +223,11 @@
       "name": "1024-sunxi-axp2101-drop-regulator-virtual-consumer-select.patch",
       "sha256": "1b3b347cf4644276f36b46ccee7992f8c7f869b356eb6f69a30518661a6ca793",
       "size": 1531
+    },
+    {
+      "name": "1025-aic8800-disable-rwnx-debug-entry-traces.patch",
+      "sha256": "9f4ea17865c63544eac00cb6ddc80bef7c80564057009c63b40ac99dd91f8852",
+      "size": 1262
     }
   ]
 }

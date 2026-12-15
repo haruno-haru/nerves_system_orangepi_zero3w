@@ -1,0 +1,30 @@
+From: Haruno Haru <haru@haruno.moe>
+Subject: [PATCH] wireless/aic8800: build aic8800_fdrv without RWNX entry traces
+
+aic8800_fdrv defaults CONFIG_RWNX_DBG to y, which defines RWNX_DBG as a
+bare printk. Many cfg80211 operations, firmware message handlers and
+platform steps begin with RWNX_DBG(RWNX_FN_ENTRY_STR), so every scan, key
+installation and connection logs a series of ">>> function()" lines at
+the default message level. They fill the kernel ring buffer and flood
+kmsg consumers.
+
+Default CONFIG_RWNX_DBG to n so RWNX_DBG expands to an empty statement.
+Errors are reported through explicit printk levels and pr_err, dev_err
+or wiphy_err, not RWNX_DBG. Pass CONFIG_RWNX_DBG=y to make to restore
+the traces in a debug build.
+
+Signed-off-by: Haruno Haru <haru@haruno.moe>
+---
+diff --git a/bsp/drivers/net/wireless/aic8800/aic8800_fdrv/Makefile b/bsp/drivers/net/wireless/aic8800/aic8800_fdrv/Makefile
+index 6e0025c..995278a 100644
+--- a/bsp/drivers/net/wireless/aic8800/aic8800_fdrv/Makefile
++++ b/bsp/drivers/net/wireless/aic8800/aic8800_fdrv/Makefile
+@@ -97,7 +97,7 @@ CONFIG_RWNX_MON_DATA =y
+ 
+ # extra DEBUG config
+ CONFIG_RWNX_SW_PROFILING ?= n
+-CONFIG_RWNX_DBG ?= y
++CONFIG_RWNX_DBG ?= n
+ 
+ # config for usb interface
+ ifeq ($(CONFIG_USB_SUPPORT),y)
