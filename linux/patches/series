@@ -18,3 +18,6 @@
 1018-sunxi-de-fix-cdc-ocsc-format-and-csc2-output-range.patch
 1019-aic8800-disable-sdio-pwrctrl-arpoffload-and-wire-power-mgmt.patch
 1020-sunxi-usb-otg-role-fix-store-buffer-and-parsing.patch
+1021-orangepizero3w-disable-unpopulated-ufs.patch
+1022-orangepizero3w-disable-absent-axp515-bmu.patch
+1023-orangepizero3w-disable-orphan-dsi-touchscreen.patch

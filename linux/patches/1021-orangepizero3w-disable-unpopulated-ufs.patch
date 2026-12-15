@@ -1,0 +1,26 @@
+From: Haruno Haru <haru@haruno.moe>
+Subject: [PATCH] arm64: dts: disable the unpopulated Zero 3W UFS controller
+
+The Zero 3W boots from microSD or eMMC. The schematic UFS footprint (U8)
+is not populated, but the board tree enables the UFS host, so every boot
+spends about 3 s failing link startup before userspace and logs more than
+30 errors. Disable it.
+
+DLDO6 (VCC_UFS_S0) feeds only that footprint and may now be switched off
+by the regulator late cleanup. DCDC8 stays always-on. A board with UFS
+populated also needs vccq-supply corrected: the schematic VCCQ rail is
+1.2 V from DCDC9, not DCDC8.
+
+Signed-off-by: Haruno Haru <haru@haruno.moe>
+---
+diff --git a/arch/arm64/boot/dts/allwinner/sun60i-a733-orangepi-zero3w.dts b/arch/arm64/boot/dts/allwinner/sun60i-a733-orangepi-zero3w.dts
+index 7e4b1ad..964832a 100644
+--- a/arch/arm64/boot/dts/allwinner/sun60i-a733-orangepi-zero3w.dts
++++ b/arch/arm64/boot/dts/allwinner/sun60i-a733-orangepi-zero3w.dts
+@@ -4116,5 +4116,5 @@
+ 	vcc-supply = <&reg_dldo6>;
+ 	vccq-supply = <&reg_dcdc8>;
+ 	vccq2-supply = <&reg_dcdc8>;
+-	status = "okay";
++	status = "disabled";
+ };

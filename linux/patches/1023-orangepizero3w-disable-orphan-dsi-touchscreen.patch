@@ -1,0 +1,24 @@
+From: Haruno Haru <haru@haruno.moe>
+Subject: [PATCH] arm64: dts: disable the orphan Zero 3W DSI touchscreen
+
+The GT9271 sits on the 30-pin MIPI LCD connector (TWI12, TP_INT PK23,
+TP_RST PK22). The board tree disables the DSI host, panel, backlight and
+backlight PWM but leaves the touch controller enabled, so without a panel
+its probe drives TP_RST/TP_INT, times out twice on TWI12 and fails.
+Disable only the touch controller to match its disabled display; keep
+TWI12 for panel bring-up. Enable this node together with the display.
+
+Signed-off-by: Haruno Haru <haru@haruno.moe>
+---
+diff --git a/arch/arm64/boot/dts/allwinner/sun60i-a733-orangepi-zero3w.dts b/arch/arm64/boot/dts/allwinner/sun60i-a733-orangepi-zero3w.dts
+index 0a805a5..ac075b3 100644
+--- a/arch/arm64/boot/dts/allwinner/sun60i-a733-orangepi-zero3w.dts
++++ b/arch/arm64/boot/dts/allwinner/sun60i-a733-orangepi-zero3w.dts
+@@ -1879,6 +1879,7 @@
+ 	touchscreen: touchscreen@14 {
+ 		compatible = "goodix,gt9271";
+ 		reg = <0x14>;
++		status = "disabled";
+ 		interrupt-parent = <&pio>;
+ 		interrupts = <PK 23 IRQ_TYPE_LEVEL_HIGH>;
+ 		irq-gpios = <&pio PK 23 GPIO_ACTIVE_HIGH>;

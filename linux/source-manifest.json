@@ -203,6 +203,21 @@
       "name": "1020-sunxi-usb-otg-role-fix-store-buffer-and-parsing.patch",
       "sha256": "bd072ec737dd13ba7fe0763e01defc66a34d52fc2f4862a1b349bda410e60d56",
       "size": 4883
+    },
+    {
+      "name": "1021-orangepizero3w-disable-unpopulated-ufs.patch",
+      "sha256": "c938b9e8e20424ce5a32e5a7745bf8a111633a9df7c1acb0f0cf736053673503",
+      "size": 1114
+    },
+    {
+      "name": "1022-orangepizero3w-disable-absent-axp515-bmu.patch",
+      "sha256": "3a6aab831f4cea37472c05bdda63d85fd3ed2a53a7a351b64985aec75f147679",
+      "size": 1111
+    },
+    {
+      "name": "1023-orangepizero3w-disable-orphan-dsi-touchscreen.patch",
+      "sha256": "701f920a292027469d9c8069b062513dfa7b7bc30ebcc3dbdc9c0dbcee6329ed",
+      "size": 1138
     }
   ]
 }

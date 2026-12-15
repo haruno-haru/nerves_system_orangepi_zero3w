@@ -1,0 +1,25 @@
+From: Haruno Haru <haru@haruno.moe>
+Subject: [PATCH] arm64: dts: disable the absent Zero 3W AXP515 BMU
+
+The Zero 3W has one PMIC (axp8191 at 0x36). The inherited AXP515 at 0x34
+is not populated, so every boot NAKs on S_TWI0 and fails probe with -22;
+its regulator, supplies and power key never register. Its drivevbus
+regulator is used only by its own virtual consumer; USB-C VBUS uses the
+GPIO regulator referenced by the FUSB302. Change only status so the node,
+its labels and the bat_supply alias remain resolvable.
+
+Signed-off-by: Haruno Haru <haru@haruno.moe>
+---
+diff --git a/arch/arm64/boot/dts/allwinner/sun60i-a733-orangepi-zero3w.dts b/arch/arm64/boot/dts/allwinner/sun60i-a733-orangepi-zero3w.dts
+index 964832a..0a805a5 100644
+--- a/arch/arm64/boot/dts/allwinner/sun60i-a733-orangepi-zero3w.dts
++++ b/arch/arm64/boot/dts/allwinner/sun60i-a733-orangepi-zero3w.dts
+@@ -1958,7 +1958,7 @@
+ 	pmu1: pmu@34 {
+ 		compatible = "x-powers,axp515";
+ 		reg = <0x34>;
+-		status = "okay";
++		status = "disabled";
+ 		interrupts = <0 IRQ_TYPE_LEVEL_LOW>;
+ 		interrupt-parent = <&nmi_intc>;
+ 		x-powers,drive-vbus-en;
